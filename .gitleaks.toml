@@ -1,0 +1,11 @@
+# Gitleaks config — extends default ruleset.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Documented placeholders, never real secrets"
+paths = [
+  '''\.env\.example$''',
+  '''\.claude/\.env\.example$''',
+  '''docs/.*\.md$''',
+]
