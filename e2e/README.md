@@ -10,7 +10,7 @@ npm run mock:ws -- --speed 10 --rest
 
 # 2. Build E2E (cleartext bật cho emulator → host)
 export E2E_BUILD=true EXPO_PUBLIC_API_URL=http://10.0.2.2:8082 \
-       EXPO_PUBLIC_WS_URL=ws://10.0.2.2:8081 SENTRY_DISABLE_AUTO_UPLOAD=true
+       EXPO_PUBLIC_WS_URL=ws://10.0.2.2:8083 SENTRY_DISABLE_AUTO_UPLOAD=true
 npx expo prebuild --platform android --no-install
 (cd android && ./gradlew assembleRelease)
 adb install android/app/build/outputs/apk/release/app-release.apk

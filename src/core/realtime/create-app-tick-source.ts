@@ -11,5 +11,5 @@ export function createAppTickSource(): CreateTickSource {
     // Never let a release build silently talk to localhost (review M7).
     throw new Error('EXPO_PUBLIC_WS_URL is required in production builds');
   }
-  return (events) => createWsTickSource({ url: url ?? 'ws://localhost:8081', events });
+  return (events) => createWsTickSource({ url: url ?? 'ws://localhost:8083', events });
 }

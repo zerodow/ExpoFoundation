@@ -2,7 +2,7 @@
  * Mock realtime market server — dev + client-load-test double for the
  * internal backend. Speaks exactly the ws-envelope contract.
  *
- * Usage: npm run mock:ws -- [--port 8081] [--speed 1|10|50] [--seed 42] [--chaos]
+ * Usage: npm run mock:ws -- [--port 8083] [--speed 1|10|50] [--seed 42] [--chaos]
  */
 import { WebSocketServer, WebSocket } from 'ws';
 
@@ -22,7 +22,7 @@ interface ServerOptions {
 const BASE_INTERVAL_MS = 500;
 
 export function startMockWsServer({
-  port = 8081,
+  port = 8083,
   speed = 1,
   seed = 42,
   chaos = false,
@@ -154,7 +154,7 @@ if (require.main === module) {
     return i >= 0 ? args[i + 1] : undefined;
   };
   const server = startMockWsServer({
-    port: Number(readFlag('port') ?? 8081),
+    port: Number(readFlag('port') ?? 8083),
     speed: Number(readFlag('speed') ?? 1),
     seed: Number(readFlag('seed') ?? 42),
     chaos: args.includes('--chaos'),
