@@ -1,0 +1,92 @@
+import { setThreatListeners, talsecStart } from 'freerasp-react-native';
+
+import { securityEvents, type ThreatType } from './security-events';
+
+/**
+ * freeRASP (Talsec) bootstrap. Threat callbacks map 1:1 onto the security
+ * event bus; policy decisions live in threat-policy.ts, not here.
+ *
+ * NOTE: requires a dev-client/production build (native module). Gracefully
+ * degrades when the native side is missing so unit tests and fresh
+ * checkouts keep working.
+ *
+ * TODO(user): verify freeRASP commercial licensing with Talsec before
+ * production go-live (brainstorm report §9) and set TALSEC_WATCHER_MAIL.
+ */
+
+interface RaspConfig {
+  androidPackageName: string;
+  androidSigningHashes: string[];
+  iosBundleId: string;
+  iosTeamId: string;
+  watcherMail: string;
+  isProd: boolean;
+}
+
+export function buildRaspConfig(): RaspConfig {
+  return {
+    androidPackageName: 'com.robofoundation.app',
+    // TODO(user): base64 SHA-256 of the release signing cert.
+    androidSigningHashes: ['PLACEHOLDER_RELEASE_SIGNING_HASH='],
+    iosBundleId: 'com.robofoundation.app',
+    // TODO(user): Apple Team ID.
+    iosTeamId: 'PLACEHOLDER_TEAM_ID',
+    watcherMail: process.env.EXPO_PUBLIC_TALSEC_WATCHER_MAIL ?? 'security@example.com',
+    isProd: !__DEV__,
+  };
+}
+
+/** Maps freeRASP reaction names to bus threat types. */
+export const RASP_THREAT_MAP: Record<string, ThreatType> = {
+  privilegedAccess: 'privilegedAccess',
+  debug: 'debug',
+  simulator: 'simulator',
+  appIntegrity: 'appIntegrity',
+  unofficialStore: 'unofficialStore',
+  hooks: 'hooks',
+  deviceBinding: 'deviceBinding',
+  obfuscationIssues: 'obfuscationIssues',
+  devMode: 'devMode',
+  passcode: 'passcode',
+  screenshot: 'screenshot',
+  screenRecording: 'screenRecording',
+};
+
+export async function startRasp(): Promise<boolean> {
+  const config = buildRaspConfig();
+
+  try {
+    const reactions = Object.fromEntries(
+      Object.entries(RASP_THREAT_MAP).map(([reaction, threat]) => [
+        reaction,
+        () => securityEvents.publish(threat, `freerasp:${reaction}`),
+      ]),
+    );
+
+    // v5 API: register reactions first, then start the Talsec runtime.
+    await setThreatListeners(reactions);
+    await talsecStart({
+      androidConfig: {
+        packageName: config.androidPackageName,
+        certificateHashes: config.androidSigningHashes,
+      },
+      iosConfig: {
+        appBundleId: config.iosBundleId,
+        appTeamId: config.iosTeamId,
+      },
+      watcherMail: config.watcherMail,
+      isProd: config.isProd,
+    });
+    return true;
+  } catch (error) {
+    if (__DEV__) {
+      console.warn(
+        '[security] freeRASP unavailable (native module missing?):',
+        error instanceof Error ? error.message : error,
+      );
+      return false;
+    }
+    // Production build without working RASP is a hard failure.
+    throw error;
+  }
+}

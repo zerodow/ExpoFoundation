@@ -1,9 +1,11 @@
 import { useTranslation } from 'react-i18next';
 
+import { usePreventScreenCapture } from '@/core/security/screen-protection';
 import { Screen } from '@/shared/ui/screen';
 import { ThemedText } from '@/shared/ui/themed-text';
 
 export default function PortfolioScreen() {
+  usePreventScreenCapture('portfolio');
   const { t } = useTranslation();
 
   return (

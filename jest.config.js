@@ -3,6 +3,10 @@ module.exports = {
   preset: 'jest-expo',
   // Plain fs crawling — deterministic locally and in CI, avoids watchman state.
   watchman: false,
+  // jest-expo default + @sentry (ships untranspiled ESM).
+  transformIgnorePatterns: [
+    'node_modules/(?!((jest-)?react-native|@react-native(-community)?)|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@sentry/.*|native-base|react-native-svg)',
+  ],
   setupFilesAfterEnv: ['<rootDir>/jest.setup.ts'],
   testPathIgnorePatterns: [
     '/node_modules/',

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import type { Symbol } from '@/core/api/contracts/market';
+import { usePreventScreenCapture } from '@/core/security/screen-protection';
 import { useTheme } from '@/core/theme/theme-provider';
 import { ThemedText } from '@/shared/ui/themed-text';
 
@@ -17,6 +18,7 @@ interface OrderTicketProps {
 
 /** Buy/sell ticket for one instrument. Biometric confirm before send. */
 export function OrderTicket({ symbol }: OrderTicketProps) {
+  usePreventScreenCapture('order-ticket');
   const { t } = useTranslation();
   const { colors, spacing, market } = useTheme();
   const placeOrder = usePlaceOrder(symbol.ticker);

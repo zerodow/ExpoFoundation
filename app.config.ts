@@ -32,7 +32,33 @@ const config: ExpoConfig = {
   web: {
     favicon: './assets/favicon.png',
   },
-  plugins: ['expo-router'],
+  plugins: [
+    'expo-router',
+    [
+      'expo-build-properties',
+      {
+        android: {
+          // freeRASP requires minSdk >= 23; SDK 57 default is higher but pin explicitly.
+          minSdkVersion: 24,
+          // R8 shrinking/obfuscation for release builds.
+          enableProguardInReleaseBuilds: true,
+          // Fintech: no cleartext HTTP ever (dev uses ws:// only via the mock, on-device builds use tunnels/https).
+          usesCleartextTraffic: false,
+        },
+      },
+    ],
+    [
+      '@sentry/react-native/expo',
+      {
+        // TODO(user): set real org/project; uploads only run in CI with SENTRY_AUTH_TOKEN.
+        organization: 'placeholder-org',
+        project: 'robofoundation',
+      },
+    ],
+    // freeRASP native SDK integration (Talsec): adds the Talsec maven repo
+    // and pins Android minSdk — actual monitoring config lives in rasp.ts.
+    ['freerasp-react-native', { android: { minSdkVersion: '24' } }],
+  ],
   experiments: {
     typedRoutes: true,
   },

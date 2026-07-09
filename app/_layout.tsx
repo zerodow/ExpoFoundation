@@ -3,8 +3,10 @@ import '@/core/i18n';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import { bootstrapSecurity } from '@/core/security/security-bootstrap';
 
 import { createQueryClient } from '@/core/api/query-client';
 import { RealtimeProvider } from '@/core/realtime';
@@ -34,6 +36,13 @@ function SessionGatedStack() {
 export default function RootLayout() {
   const [createSource] = useState(() => createAppTickSource());
   const [queryClient] = useState(() => createQueryClient());
+
+  useEffect(() => {
+    bootstrapSecurity().catch((error) => {
+      // Pinning/RASP failures in production builds must be visible, loudly.
+      console.error('[security] bootstrap failed:', error);
+    });
+  }, []);
 
   return (
     <SafeAreaProvider>
