@@ -1,0 +1,15 @@
+{
+  "tabs": {
+    "watchlist": "Watchlist",
+    "portfolio": "Portfolio",
+    "orders": "Orders",
+    "settings": "Settings"
+  },
+  "common": {
+    "loading": "Loading...",
+    "retry": "Retry",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "comingSoon": "Coming soon"
+  }
+}

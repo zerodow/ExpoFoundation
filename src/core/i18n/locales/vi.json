@@ -1,0 +1,15 @@
+{
+  "tabs": {
+    "watchlist": "Bảng giá",
+    "portfolio": "Danh mục",
+    "orders": "Lệnh",
+    "settings": "Cài đặt"
+  },
+  "common": {
+    "loading": "Đang tải...",
+    "retry": "Thử lại",
+    "cancel": "Hủy",
+    "confirm": "Xác nhận",
+    "comingSoon": "Sắp ra mắt"
+  }
+}
