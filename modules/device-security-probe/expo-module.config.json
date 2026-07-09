@@ -1,0 +1,9 @@
+{
+  "platforms": ["apple", "android", "web"],
+  "apple": {
+    "modules": ["DeviceSecurityProbeModule"]
+  },
+  "android": {
+    "modules": ["expo.modules.devicesecurityprobe.DeviceSecurityProbeModule"]
+  }
+}

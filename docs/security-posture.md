@@ -33,6 +33,14 @@ block: privilegedAccess, appIntegrity, hooks · warn: unofficialStore, debug, si
 
 Cert sắp hết hạn → tạo key mới → thêm pin MỚI làm backup vào `pinning-config.ts` → release app (pin cũ + mới) → sau khi đủ adoption, xoay cert server sang key mới → release sau xóa pin cũ. Không bao giờ chỉ có 1 pin.
 
+## Open hardening items (từ code review 2026-07-09)
+
+- **H4**: `requireAuthentication` trên refreshToken cần kiểm chứng trên thiết bị thật (iOS chưa enroll biometric + Android không lock screen) — nếu chặn login, đổi sang accessibility `WHEN_UNLOCKED_THIS_DEVICE_ONLY` và giữ gate biometric ở tầng UX.
+- **H6**: WS chưa có auth seam (token handshake) — thêm khi backend chốt protocol; mock hiện broadcast orderUpdate cho mọi client.
+- **M2**: backoff bị reset ngay khi open — server accept-rồi-đóng sẽ tạo vòng reconnect ~500ms; thêm grace period trước khi reset attempt.
+- **M5**: biometric gate degrade-open khi thiết bị không enroll — prod nên fail-closed hoặc fallback device credential (quyết định policy của user).
+- **M6**: chưa có privacy overlay che app-switcher snapshot; lock chạy on-resume nên có 1 frame lộ nội dung.
+
 ## Open hardening items
 
 - **Device attestation (Play Integrity / App Attest)**: npm `expo-app-integrity` là package bên thứ 3 cũ (peer SDK 48) — ĐÃ LOẠI. Interface sẵn tại `attestation.ts` (noop provider); triển khai native qua local Expo Module (`modules/`, hạ tầng phase 8) khi backend có endpoint `/attest`. 
