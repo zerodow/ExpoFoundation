@@ -14,9 +14,12 @@
     "test:coverage": "jest --coverage",
     "verify": "npm run lint && npm run typecheck && npm run test:coverage",
     "mock:ws": "tsx mocks/ws-server/index.ts",
-    "mock:ws:storm": "tsx mocks/ws-server/index.ts --speed 10"
+    "mock:ws:storm": "tsx mocks/ws-server/index.ts --speed 10",
+    "test:perf": "reassure",
+    "test:perf:baseline": "reassure --baseline"
   },
   "dependencies": {
+    "@shopify/flash-list": "2.0.2",
     "expo": "~57.0.4",
     "expo-constants": "~57.0.3",
     "expo-linking": "~57.0.2",
@@ -45,6 +48,7 @@
     "eslint-config-expo": "^57.0.0",
     "msw": "^2.15.0",
     "prettier": "^3.9.4",
+    "reassure": "^1.5.1",
     "tsx": "^4.23.0",
     "typescript": "~6.0.3",
     "ws": "^8.21.0"

@@ -11,5 +11,17 @@
     "cancel": "Cancel",
     "confirm": "Confirm",
     "comingSoon": "Coming soon"
+  },
+  "board": {
+    "symbol": "Symbol",
+    "price": "Price",
+    "change": "+/- %",
+    "volume": "Vol"
+  },
+  "connection": {
+    "idle": "Not connected",
+    "connecting": "Reconnecting...",
+    "degraded": "Connection unstable",
+    "closed": "Disconnected"
   }
 }

@@ -8,15 +8,15 @@ import { ThemeProvider } from '@/core/theme/theme-provider';
 import OrdersScreen from '../(tabs)/orders';
 import PortfolioScreen from '../(tabs)/portfolio';
 import SettingsScreen from '../(tabs)/settings';
-import WatchlistScreen from '../(tabs)/index';
 
 function Providers({ children }: PropsWithChildren) {
   return <ThemeProvider>{children}</ThemeProvider>;
 }
 
+// Watchlist tab is covered by src/features/watchlist/__tests__/price-board.test.tsx
+// (it needs the realtime provider); the static tabs smoke-test here.
 describe('tab screens smoke', () => {
   it.each([
-    ['screen-watchlist', WatchlistScreen, 'Bảng giá'],
     ['screen-portfolio', PortfolioScreen, 'Danh mục'],
     ['screen-orders', OrdersScreen, 'Lệnh'],
     ['screen-settings', SettingsScreen, 'Cài đặt'],

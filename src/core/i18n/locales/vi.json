@@ -11,5 +11,17 @@
     "cancel": "Hủy",
     "confirm": "Xác nhận",
     "comingSoon": "Sắp ra mắt"
+  },
+  "board": {
+    "symbol": "Mã",
+    "price": "Giá",
+    "change": "+/- %",
+    "volume": "KL"
+  },
+  "connection": {
+    "idle": "Chưa kết nối",
+    "connecting": "Đang kết nối lại...",
+    "degraded": "Kết nối không ổn định",
+    "closed": "Đã ngắt kết nối"
   }
 }
