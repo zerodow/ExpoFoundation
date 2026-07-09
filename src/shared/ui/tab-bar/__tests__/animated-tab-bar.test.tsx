@@ -49,7 +49,10 @@ describe('AnimatedTabBar', () => {
     }
     expect(screen.getByTestId('tab-indicator')).toBeOnTheScreen();
     expect(screen.getByTestId('tab-indicator-curve')).toBeOnTheScreen();
-    expect(screen.getByText('Đặt lệnh')).toBeOnTheScreen();
+    // Side tabs keep visible labels; the center button is icon-only.
+    expect(screen.getByText('Bảng giá')).toBeOnTheScreen();
+    expect(screen.queryByText('Đặt lệnh')).toBeNull();
+    expect(screen.getByLabelText('Đặt lệnh')).toBeOnTheScreen();
   });
 
   it('navigates on tab press when not focused', async () => {

@@ -8,10 +8,12 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Path } from 'react-native-svg';
 
 import { useTheme } from '@/core/theme/theme-provider';
 import { ThemedText } from '@/shared/ui/themed-text';
 
+import { tabBarShapePaths } from './tab-bar-shape';
 import { indicatorTarget } from './tab-indicator-geometry';
 
 /**
@@ -48,17 +50,29 @@ const ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
 
 const INDICATOR_WIDTH = 40;
 const INDICATOR_HEIGHT = 3;
-const CENTER_SIZE = 56;
-const CURVE_SIZE = CENTER_SIZE + 14;
+/** Diameter of the icon-only order button seated inside the bump. */
+const CENTER_SIZE = 52;
+/** How far the curved edge rises above the straight top edge. */
+const BUMP_HEIGHT = 40;
+/** Small margin so the accent stroke never clips at the canvas top. */
+const BUMP_APEX_Y = 2;
+/** Half of the bump opening along the straight edge. */
+const BUMP_HALF_WIDTH = 56;
+/** Button center sits slightly above the straight edge, inside the bump. */
+const CENTER_LIFT = 4;
+/** Height of the icon+label row below the curved edge. */
+const CONTENT_HEIGHT = 54;
 
 // Crisp, decisive motion: fast ease-out, no oscillation.
 const SLIDE = { duration: 180, easing: Easing.out(Easing.cubic) } as const;
 const MORPH = { duration: 160, easing: Easing.out(Easing.cubic) } as const;
 
 /**
- * Custom bottom bar: red indicator slides along the top edge between tabs
- * and morphs into a curved notch when the floating center tab is active.
- * All motion runs on the UI thread (Reanimated shared values).
+ * Custom bottom bar drawn as one SVG shape: the top border runs straight and
+ * bends into a smooth bump hugging the center order button (icon only, no
+ * label). A red indicator slides along the straight edge between side tabs;
+ * when the center tab is active the indicator hands off to an accent stroke
+ * along the bump curve. All motion runs on the UI thread (Reanimated).
  */
 export function AnimatedTabBar({ state, descriptors, navigation }: AnimatedTabBarProps) {
   const { colors, spacing } = useTheme();
@@ -66,9 +80,24 @@ export function AnimatedTabBar({ state, descriptors, navigation }: AnimatedTabBa
   const [barWidth, setBarWidth] = useState(0);
 
   const indicatorX = useSharedValue(0);
-  const curveProgress = useSharedValue(0); // 0 = straight bar, 1 = curve
+  const curveProgress = useSharedValue(0); // 0 = straight-edge indicator, 1 = bump stroke
 
   const centerIndex = state.routes.findIndex((r) => r.name === CENTER_ROUTE);
+  const paddingBottom = Math.max(insets.bottom, spacing.sm);
+  const barHeight = BUMP_HEIGHT + CONTENT_HEIGHT + paddingBottom;
+
+  const slotWidth = state.routes.length > 0 ? barWidth / state.routes.length : 0;
+  const bumpCenterX =
+    centerIndex >= 0 ? slotWidth * centerIndex + slotWidth / 2 : barWidth / 2;
+
+  const shape = tabBarShapePaths({
+    width: barWidth,
+    height: barHeight,
+    lineY: BUMP_HEIGHT,
+    centerX: bumpCenterX,
+    apexY: BUMP_APEX_Y,
+    halfWidth: BUMP_HALF_WIDTH,
+  });
 
   useEffect(() => {
     if (barWidth === 0) return;
@@ -77,16 +106,12 @@ export function AnimatedTabBar({ state, descriptors, navigation }: AnimatedTabBa
     curveProgress.value = withTiming(target.isCurve ? 1 : 0, MORPH);
   }, [state.index, state.routes.length, barWidth, centerIndex, indicatorX, curveProgress]);
 
-  const barStyle = useAnimatedStyle(() => ({
+  const indicatorStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: indicatorX.value - INDICATOR_WIDTH / 2 }],
     opacity: 1 - curveProgress.value,
   }));
 
-  const curveStyle = useAnimatedStyle(() => ({
-    transform: [
-      { translateX: indicatorX.value - CURVE_SIZE / 2 },
-      { translateY: (1 - curveProgress.value) * 8 },
-    ],
+  const bumpStrokeStyle = useAnimatedStyle(() => ({
     opacity: curveProgress.value,
   }));
 
@@ -94,140 +119,158 @@ export function AnimatedTabBar({ state, descriptors, navigation }: AnimatedTabBa
     <View
       testID="tab-bar"
       onLayout={(e) => setBarWidth(e.nativeEvent.layout.width)}
-      style={[
-        styles.bar,
-        {
-          backgroundColor: colors.surface,
-          borderTopColor: colors.border,
-          paddingBottom: Math.max(insets.bottom, spacing.sm),
-        },
-      ]}
+      style={{ height: barHeight }}
+      pointerEvents="box-none"
     >
-      {/* Sliding indicator: straight bar ↔ curved notch (crossfade + slide). */}
-      <Animated.View
-        testID="tab-indicator"
-        pointerEvents="none"
-        style={[styles.indicatorBar, { backgroundColor: colors.accent }, barStyle]}
-      />
+      {/* Bar body: straight top edge bending into the bump around the center tab. */}
+      {barWidth > 0 && (
+        <Svg
+          width={barWidth}
+          height={barHeight}
+          style={StyleSheet.absoluteFill}
+          pointerEvents="none"
+        >
+          <Path d={shape.background} fill={colors.surface} />
+          <Path
+            d={shape.topEdge}
+            stroke={colors.border}
+            strokeWidth={StyleSheet.hairlineWidth}
+            fill="none"
+          />
+        </Svg>
+      )}
+
+      {/* Accent stroke along the bump — the center tab's "indicator". */}
       <Animated.View
         testID="tab-indicator-curve"
         pointerEvents="none"
-        style={[styles.indicatorCurve, { borderColor: colors.accent }, curveStyle]}
+        style={[StyleSheet.absoluteFill, bumpStrokeStyle]}
+      >
+        {barWidth > 0 && (
+          <Svg width={barWidth} height={barHeight}>
+            <Path
+              d={shape.bump}
+              stroke={colors.accent}
+              strokeWidth={INDICATOR_HEIGHT}
+              strokeLinecap="round"
+              fill="none"
+            />
+          </Svg>
+        )}
+      </Animated.View>
+
+      {/* Sliding indicator hugging the straight edge (side tabs only). */}
+      <Animated.View
+        testID="tab-indicator"
+        pointerEvents="none"
+        style={[styles.indicatorBar, { backgroundColor: colors.accent }, indicatorStyle]}
       />
 
-      {state.routes.map((route, index) => {
-        const { options } = descriptors[route.key] ?? {};
-        const label = options?.title ?? route.name;
-        const isFocused = state.index === index;
-        const isCenter = route.name === CENTER_ROUTE;
+      <View style={[styles.row, { paddingBottom }]}>
+        {state.routes.map((route, index) => {
+          const { options } = descriptors[route.key] ?? {};
+          const label = options?.title ?? route.name;
+          const isFocused = state.index === index;
+          const isCenter = route.name === CENTER_ROUTE;
 
-        const onPress = () => {
-          const event = navigation.emit({
-            type: 'tabPress',
-            target: route.key,
-            canPreventDefault: true,
-          });
-          if (!isFocused && !event.defaultPrevented) {
-            navigation.navigate(route.name);
+          const onPress = () => {
+            const event = navigation.emit({
+              type: 'tabPress',
+              target: route.key,
+              canPreventDefault: true,
+            });
+            if (!isFocused && !event.defaultPrevented) {
+              navigation.navigate(route.name);
+            }
+          };
+
+          if (isCenter) {
+            return (
+              <View key={route.key} style={styles.centerSlot}>
+                <Pressable
+                  testID={`tab-${route.name}`}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: isFocused }}
+                  accessibilityLabel={label}
+                  onPress={onPress}
+                  hitSlop={8}
+                  style={[
+                    styles.centerButton,
+                    {
+                      backgroundColor: isFocused ? colors.accent : colors.surface,
+                      borderColor: isFocused ? colors.accent : colors.border,
+                      shadowColor: colors.accent,
+                    },
+                  ]}
+                >
+                  <Ionicons
+                    name={ICONS[route.name] ?? 'apps-outline'}
+                    size={24}
+                    color={isFocused ? '#ffffff' : colors.accent}
+                  />
+                </Pressable>
+              </View>
+            );
           }
-        };
 
-        if (isCenter) {
           return (
-            <View key={route.key} style={styles.slot}>
-              <Pressable
-                testID={`tab-${route.name}`}
-                accessibilityRole="button"
-                accessibilityState={{ selected: isFocused }}
-                accessibilityLabel={label}
-                onPress={onPress}
-                style={[
-                  styles.centerButton,
-                  {
-                    backgroundColor: isFocused ? colors.accent : colors.surface,
-                    borderColor: isFocused ? colors.accent : colors.border,
-                    shadowColor: colors.accent,
-                  },
-                ]}
-              >
-                <Ionicons
-                  name={ICONS[route.name] ?? 'apps-outline'}
-                  size={26}
-                  color={isFocused ? '#ffffff' : colors.accent}
-                />
-              </Pressable>
+            <Pressable
+              key={route.key}
+              testID={`tab-${route.name}`}
+              accessibilityRole="button"
+              accessibilityState={{ selected: isFocused }}
+              accessibilityLabel={label}
+              onPress={onPress}
+              style={styles.slot}
+            >
+              <Ionicons
+                name={ICONS[route.name] ?? 'ellipse-outline'}
+                size={22}
+                color={isFocused ? colors.accent : colors.textSecondary}
+              />
               <ThemedText
                 variant="caption"
                 style={{ color: isFocused ? colors.accent : colors.textSecondary }}
               >
                 {label}
               </ThemedText>
-            </View>
+            </Pressable>
           );
-        }
-
-        return (
-          <Pressable
-            key={route.key}
-            testID={`tab-${route.name}`}
-            accessibilityRole="button"
-            accessibilityState={{ selected: isFocused }}
-            accessibilityLabel={label}
-            onPress={onPress}
-            style={styles.slot}
-          >
-            <Ionicons
-              name={ICONS[route.name] ?? 'ellipse-outline'}
-              size={22}
-              color={isFocused ? colors.accent : colors.textSecondary}
-            />
-            <ThemedText
-              variant="caption"
-              style={{ color: isFocused ? colors.accent : colors.textSecondary }}
-            >
-              {label}
-            </ThemedText>
-          </Pressable>
-        );
-      })}
+        })}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  bar: {
+  row: {
+    position: 'absolute',
+    top: BUMP_HEIGHT,
+    left: 0,
+    right: 0,
+    bottom: 0,
     flexDirection: 'row',
-    borderTopWidth: StyleSheet.hairlineWidth,
-    paddingTop: 10,
+    paddingTop: 6,
   },
   slot: {
     flex: 1,
     alignItems: 'center',
-    justifyContent: 'flex-end',
+    justifyContent: 'center',
     gap: 3,
+  },
+  centerSlot: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'flex-start',
   },
   indicatorBar: {
     position: 'absolute',
-    top: 0,
+    top: BUMP_HEIGHT,
     left: 0,
     width: INDICATOR_WIDTH,
     height: INDICATOR_HEIGHT,
     borderBottomLeftRadius: INDICATOR_HEIGHT,
     borderBottomRightRadius: INDICATOR_HEIGHT,
-  },
-  indicatorCurve: {
-    position: 'absolute',
-    // Hugs the floating button: an open arc drawn by a top-only border.
-    top: -CURVE_SIZE / 2 - 8,
-    left: 0,
-    width: CURVE_SIZE,
-    height: CURVE_SIZE,
-    borderRadius: CURVE_SIZE / 2,
-    borderWidth: INDICATOR_HEIGHT,
-    borderBottomColor: 'transparent',
-    borderLeftColor: 'transparent',
-    borderRightColor: 'transparent',
-    backgroundColor: 'transparent',
   },
   centerButton: {
     width: CENTER_SIZE,
@@ -236,10 +279,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: -CENTER_SIZE / 2 - 6,
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 6,
+    // Seat the circle inside the bump: its center lands slightly above the
+    // straight edge (row top == straight edge line).
+    marginTop: -(CENTER_SIZE / 2 + CENTER_LIFT),
+    shadowOpacity: 0.2,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 5,
   },
 });
