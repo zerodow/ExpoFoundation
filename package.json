@@ -12,7 +12,9 @@
     "format": "prettier --write .",
     "test": "jest",
     "test:coverage": "jest --coverage",
-    "verify": "npm run lint && npm run typecheck && npm run test:coverage"
+    "verify": "npm run lint && npm run typecheck && npm run test:coverage",
+    "mock:ws": "tsx mocks/ws-server/index.ts",
+    "mock:ws:storm": "tsx mocks/ws-server/index.ts --speed 10"
   },
   "dependencies": {
     "expo": "~57.0.4",
@@ -30,15 +32,20 @@
     "react-native-reanimated": "4.5.0",
     "react-native-safe-area-context": "~5.7.0",
     "react-native-screens": "4.25.2",
-    "react-native-worklets": "0.10.0"
+    "react-native-worklets": "0.10.0",
+    "zod": "^4.4.3"
   },
   "devDependencies": {
     "@testing-library/react-native": "^14.0.1",
     "@types/jest": "^29.5.14",
     "@types/react": "~19.2.2",
+    "@types/ws": "^8.18.1",
     "eslint": "^9.39.4",
     "eslint-config-expo": "^57.0.0",
+    "msw": "^2.15.0",
     "prettier": "^3.9.4",
-    "typescript": "~6.0.3"
+    "tsx": "^4.23.0",
+    "typescript": "~6.0.3",
+    "ws": "^8.21.0"
   }
 }
