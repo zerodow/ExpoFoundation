@@ -2,9 +2,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, {
+  Easing,
   useAnimatedStyle,
   useSharedValue,
-  withSpring,
   withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -51,7 +51,9 @@ const INDICATOR_HEIGHT = 3;
 const CENTER_SIZE = 56;
 const CURVE_SIZE = CENTER_SIZE + 14;
 
-const SPRING = { damping: 16, stiffness: 180 } as const;
+// Crisp, decisive motion: fast ease-out, no oscillation.
+const SLIDE = { duration: 180, easing: Easing.out(Easing.cubic) } as const;
+const MORPH = { duration: 160, easing: Easing.out(Easing.cubic) } as const;
 
 /**
  * Custom bottom bar: red indicator slides along the top edge between tabs
@@ -71,8 +73,8 @@ export function AnimatedTabBar({ state, descriptors, navigation }: AnimatedTabBa
   useEffect(() => {
     if (barWidth === 0) return;
     const target = indicatorTarget(state.index, state.routes.length, barWidth, centerIndex);
-    indicatorX.value = withSpring(target.centerX, SPRING);
-    curveProgress.value = withTiming(target.isCurve ? 1 : 0, { duration: 220 });
+    indicatorX.value = withTiming(target.centerX, SLIDE);
+    curveProgress.value = withTiming(target.isCurve ? 1 : 0, MORPH);
   }, [state.index, state.routes.length, barWidth, centerIndex, indicatorX, curveProgress]);
 
   const barStyle = useAnimatedStyle(() => ({

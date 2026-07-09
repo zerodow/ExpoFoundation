@@ -11,7 +11,7 @@ Trạng thái các control bảo mật của foundation. Cập nhật khi thêm/
 | Threat policy | Ma trận threat→allow/warn/block, dev vs prod | `src/core/security/threat-policy.ts` | Hoạt động |
 | Secure storage | expo-secure-store (Keychain/Keystore), refresh token gated biometric | `src/core/security/secure-storage.ts` | Hoạt động; xử lý invalidation khi đổi sinh trắc học |
 | Biometric gate | expo-local-authentication; lock sau 60s background | `session-gate.ts`, `use-session-lifecycle.ts` | Hoạt động; degrade khi không có hardware |
-| Chống screenshot | expo-screen-capture: FLAG_SECURE + iOS secure-field; bật trên order ticket + portfolio | `screen-protection.ts` | Hoạt động |
+| Chống screenshot | expo-screen-capture: FLAG_SECURE (Android only); bật trên order ticket + portfolio. iOS TẮT — secure-field glitch UIKit làm đen window khi đổi view hierarchy nhanh; chờ M6 privacy overlay | `screen-protection.ts` | Android hoạt động / iOS chờ M6 |
 | Obfuscation | Hermes bytecode + R8 (`enableProguardInReleaseBuilds`) | `app.config.ts` (expo-build-properties) | Bật cho release build |
 | Cleartext | `usesCleartextTraffic: false` | `app.config.ts` | Bật |
 | Crash/observability | Sentry (no-op khi thiếu DSN, không gửi PII) | `sentry.ts` | Wired — chờ DSN |
