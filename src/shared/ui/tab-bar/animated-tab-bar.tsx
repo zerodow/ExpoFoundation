@@ -53,13 +53,13 @@ const INDICATOR_HEIGHT = 3;
 /** Diameter of the icon-only order button seated inside the bump. */
 const CENTER_SIZE = 52;
 /** How far the curved edge rises above the straight top edge. */
-const BUMP_HEIGHT = 40;
+const BUMP_HEIGHT = 34;
 /** Small margin so the accent stroke never clips at the canvas top. */
 const BUMP_APEX_Y = 2;
 /** Half of the bump opening along the straight edge. */
 const BUMP_HALF_WIDTH = 56;
 /** Button center sits slightly above the straight edge, inside the bump. */
-const CENTER_LIFT = 4;
+const CENTER_LIFT = 2;
 /** Height of the icon+label row below the curved edge. */
 const CONTENT_HEIGHT = 54;
 
@@ -84,7 +84,10 @@ export function AnimatedTabBar({ state, descriptors, navigation }: AnimatedTabBa
 
   const centerIndex = state.routes.findIndex((r) => r.name === CENTER_ROUTE);
   const paddingBottom = Math.max(insets.bottom, spacing.sm);
-  const barHeight = BUMP_HEIGHT + CONTENT_HEIGHT + paddingBottom;
+  // The bar only claims the content strip in layout; the bump overflows
+  // upward over the screen content so no reserved band shows behind it.
+  const barHeight = CONTENT_HEIGHT + paddingBottom;
+  const canvasHeight = BUMP_HEIGHT + barHeight;
 
   const slotWidth = state.routes.length > 0 ? barWidth / state.routes.length : 0;
   const bumpCenterX =
@@ -92,7 +95,7 @@ export function AnimatedTabBar({ state, descriptors, navigation }: AnimatedTabBa
 
   const shape = tabBarShapePaths({
     width: barWidth,
-    height: barHeight,
+    height: canvasHeight,
     lineY: BUMP_HEIGHT,
     centerX: bumpCenterX,
     apexY: BUMP_APEX_Y,
@@ -122,12 +125,13 @@ export function AnimatedTabBar({ state, descriptors, navigation }: AnimatedTabBa
       style={{ height: barHeight }}
       pointerEvents="box-none"
     >
-      {/* Bar body: straight top edge bending into the bump around the center tab. */}
+      {/* Bar body: straight top edge bending into the bump around the center tab.
+          The canvas overhangs the layout box so the bump floats over content. */}
       {barWidth > 0 && (
         <Svg
           width={barWidth}
-          height={barHeight}
-          style={StyleSheet.absoluteFill}
+          height={canvasHeight}
+          style={[styles.canvas, { height: canvasHeight }]}
           pointerEvents="none"
         >
           <Path d={shape.background} fill={colors.surface} />
@@ -144,10 +148,10 @@ export function AnimatedTabBar({ state, descriptors, navigation }: AnimatedTabBa
       <Animated.View
         testID="tab-indicator-curve"
         pointerEvents="none"
-        style={[StyleSheet.absoluteFill, bumpStrokeStyle]}
+        style={[styles.canvas, { height: canvasHeight }, bumpStrokeStyle]}
       >
         {barWidth > 0 && (
-          <Svg width={barWidth} height={barHeight}>
+          <Svg width={barWidth} height={canvasHeight}>
             <Path
               d={shape.bump}
               stroke={colors.accent}
@@ -243,9 +247,15 @@ export function AnimatedTabBar({ state, descriptors, navigation }: AnimatedTabBa
 }
 
 const styles = StyleSheet.create({
+  canvas: {
+    position: 'absolute',
+    top: -BUMP_HEIGHT,
+    left: 0,
+    right: 0,
+  },
   row: {
     position: 'absolute',
-    top: BUMP_HEIGHT,
+    top: 0,
     left: 0,
     right: 0,
     bottom: 0,
@@ -265,7 +275,7 @@ const styles = StyleSheet.create({
   },
   indicatorBar: {
     position: 'absolute',
-    top: BUMP_HEIGHT,
+    top: 0,
     left: 0,
     width: INDICATOR_WIDTH,
     height: INDICATOR_HEIGHT,
