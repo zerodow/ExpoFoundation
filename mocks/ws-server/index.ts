@@ -7,7 +7,6 @@
 import { WebSocketServer, WebSocket } from 'ws';
 
 import { clientMessageSchema, type ServerMessage } from '../../src/core/api/contracts/ws-envelope';
-import { placeOrderRequestSchema } from '../../src/core/api/contracts/order';
 
 import { buildUniverse } from './symbol-universe';
 import { createTickGenerator } from './tick-generator';
@@ -47,6 +46,7 @@ export function startMockWsServer({
     },
   });
 
+  wss.on('error', () => {});
   wss.on('connection', (ws) => {
     subscriptions.set(ws, new Set());
 
@@ -58,16 +58,32 @@ export function startMockWsServer({
         return; // Malformed frames are dropped, mirroring a strict backend.
       }
 
-      // Order placement rides the same socket in the mock (the real backend
-      // uses REST); accepted so the vertical slice can demo the lifecycle.
-      const asOrder = placeOrderRequestSchema.safeParse(parsed);
-      if (asOrder.success) {
-        orderSim.place(asOrder.data);
+      const msg = clientMessageSchema.safeParse(parsed);
+      if (!msg.success) {
+        // Invalid placeOrder with a recoverable clientOrderId still gets an
+        // explicit rejection — silent drops hide bugs from the UI.
+        const shape = parsed as { type?: unknown; payload?: { clientOrderId?: unknown } };
+        if (shape?.type === 'placeOrder' && typeof shape.payload?.clientOrderId === 'string') {
+          send(ws, {
+            type: 'orderUpdate',
+            payload: {
+              id: 'ORD-INVALID',
+              clientOrderId: shape.payload.clientOrderId,
+              ticker: 'UNKNOWN',
+              side: 'buy',
+              type: 'LO',
+              qty: 1,
+              filledQty: 0,
+              avgPrice: 0,
+              status: 'rejected',
+              reason: 'INVALID_ORDER_PAYLOAD',
+              ts: Date.now(),
+            },
+            seq: seq++,
+          });
+        }
         return;
       }
-
-      const msg = clientMessageSchema.safeParse(parsed);
-      if (!msg.success) return;
 
       const subs = subscriptions.get(ws);
       if (!subs) return;
@@ -86,9 +102,15 @@ export function startMockWsServer({
         case 'ping':
           send(ws, { type: 'pong', ts: msg.data.ts });
           break;
+        case 'placeOrder':
+          orderSim.place(msg.data.payload);
+          break;
       }
     });
 
+    // Client-side resets (ECONNRESET during device tests) must not kill the
+    // server process.
+    ws.on('error', () => {});
     ws.on('close', () => subscriptions.delete(ws));
   });
 

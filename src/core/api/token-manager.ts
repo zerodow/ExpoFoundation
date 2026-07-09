@@ -16,6 +16,9 @@ export type RefreshExecutor = (refreshToken: string) => Promise<TokenPair>;
 export function createTokenManager() {
   let accessToken: string | null = null;
   let refreshPromise: Promise<string> | null = null;
+  // Bumped by clear(): refreshes started before a logout must not
+  // resurrect tokens afterwards (review finding H5).
+  let generation = 0;
 
   return {
     getAccessToken(): string | null {
@@ -28,6 +31,7 @@ export function createTokenManager() {
     },
 
     async clear(): Promise<void> {
+      generation += 1;
       accessToken = null;
       refreshPromise = null;
       await clearSecureSession();
@@ -36,11 +40,16 @@ export function createTokenManager() {
     async refresh(executor: RefreshExecutor): Promise<string> {
       if (refreshPromise) return refreshPromise;
 
+      const startedGeneration = generation;
       refreshPromise = (async () => {
         try {
           const storedRefresh = await getSecureItem('refreshToken');
           if (!storedRefresh) throw new Error('no refresh token');
           const tokens = await executor(storedRefresh);
+          if (generation !== startedGeneration) {
+            // Session was cleared mid-refresh — logout is authoritative.
+            throw new Error('session cleared during refresh');
+          }
           accessToken = tokens.accessToken;
           await setSecureItem('refreshToken', tokens.refreshToken);
           return tokens.accessToken;

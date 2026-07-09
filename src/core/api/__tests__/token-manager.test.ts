@@ -80,4 +80,22 @@ describe('token manager', () => {
     expect(manager.getAccessToken()).toBeNull();
     expect(SecureStore.deleteItemAsync).toHaveBeenCalledWith('refreshToken');
   });
+
+  it('a refresh finishing after clear() cannot resurrect the session', async () => {
+    const manager = createTokenManager();
+    await manager.setTokens(tokens('a'));
+
+    let resolveExecutor: ((t: ReturnType<typeof tokens>) => void) | undefined;
+    const gate = new Promise<ReturnType<typeof tokens>>((resolve) => {
+      resolveExecutor = resolve;
+    });
+    const refreshCall = manager.refresh(() => gate);
+    await new Promise((resolve) => setImmediate(resolve));
+
+    await manager.clear(); // Logout while the refresh is in flight.
+    resolveExecutor?.(tokens('zombie'));
+
+    await expect(refreshCall).rejects.toThrow('session cleared during refresh');
+    expect(manager.getAccessToken()).toBeNull();
+  });
 });

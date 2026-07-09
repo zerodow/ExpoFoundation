@@ -1,7 +1,10 @@
 import type { z } from 'zod';
 
 import { refreshResponseSchema } from './contracts/auth';
+import { sessionInvalidation } from './session-invalidation';
 import { tokenManager, type TokenManager } from './token-manager';
+
+const REFRESH_TIMEOUT_MS = 10_000;
 
 export class ApiError extends Error {
   constructor(
@@ -30,17 +33,33 @@ export interface ApiFetchOptions<T> {
 }
 
 export function baseUrl(): string {
-  return process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8082';
+  const url = process.env.EXPO_PUBLIC_API_URL;
+  if (!url) {
+    // A release build silently pointing at localhost is a misbuild — fail
+    // loudly instead of leaking traffic to a dev default (review M7).
+    if (!__DEV__) throw new Error('EXPO_PUBLIC_API_URL is required in production builds');
+    return 'http://localhost:8082';
+  }
+  return url;
 }
 
 async function refreshExecutor(refreshToken: string) {
-  const response = await fetch(`${baseUrl()}/auth/refresh`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ refreshToken }),
-  });
-  if (!response.ok) throw new ApiError(response.status, 'refresh failed');
-  return refreshResponseSchema.parse(await response.json());
+  // Timeout: a hung refresh would otherwise deadlock every authed caller
+  // behind the single-flight promise (review H5).
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REFRESH_TIMEOUT_MS);
+  try {
+    const response = await fetch(`${baseUrl()}/auth/refresh`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ refreshToken }),
+      signal: controller.signal,
+    });
+    if (!response.ok) throw new ApiError(response.status, 'refresh failed');
+    return refreshResponseSchema.parse(await response.json());
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /** Injectable manager for tests; production uses the singleton. */
@@ -63,7 +82,16 @@ export function createApiClient(manager: TokenManager = tokenManager) {
 
       if (response.status === 401 && auth) {
         // One refresh, one retry. Concurrent 401s share the same refresh.
-        await manager.refresh(refreshExecutor);
+        try {
+          await manager.refresh(refreshExecutor);
+        } catch (error) {
+          // Refresh definitively failed (revoked token, biometric-invalidated
+          // storage, timeout): the session is over — tear it down instead of
+          // looping 401s forever (review C2).
+          await manager.clear();
+          sessionInvalidation.notify();
+          throw error;
+        }
         response = await doFetch(path, init, auth);
       }
 
@@ -71,7 +99,13 @@ export function createApiClient(manager: TokenManager = tokenManager) {
         throw new ApiError(response.status, `request failed: ${method} ${path}`);
       }
 
-      const parsed = schema.safeParse(await response.json());
+      let responseBody: unknown;
+      try {
+        responseBody = await response.json();
+      } catch {
+        throw new ContractViolationError(path, 'response body is not valid JSON');
+      }
+      const parsed = schema.safeParse(responseBody);
       if (!parsed.success) {
         throw new ContractViolationError(path, parsed.error.message);
       }

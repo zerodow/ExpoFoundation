@@ -7,6 +7,8 @@ import { useEffect, useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { bootstrapSecurity } from '@/core/security/security-bootstrap';
+import { useSessionInvalidationHandler } from '@/features/auth/use-sign-out';
+import { useOrderUpdatesRouting } from '@/features/order/use-order-updates-routing';
 
 import { createQueryClient } from '@/core/api/query-client';
 import { RealtimeProvider } from '@/core/realtime';
@@ -18,6 +20,9 @@ import { useSessionLifecycle } from '@/features/auth/use-session-lifecycle';
 
 function SessionGatedStack() {
   useSessionLifecycle();
+  // App-lifetime wiring: refresh-failure teardown + order lifecycle routing.
+  useSessionInvalidationHandler();
+  useOrderUpdatesRouting();
   const status = useSessionStore((s) => s.status);
 
   // Locked sessions see only the unlock screen — content stays hidden.

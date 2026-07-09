@@ -21,8 +21,11 @@ export interface TickSource {
   disconnect(): void;
   subscribe(tickers: string[]): void;
   unsubscribe(tickers: string[]): void;
-  /** Dev-only escape hatch (mock order placement rides the socket). */
-  send(payload: unknown): void;
+  /**
+   * Direct write — NEVER queued. Returns false when the link is not open so
+   * callers (e.g. order placement) can refuse instead of silently deferring.
+   */
+  send(payload: unknown): boolean;
 }
 
 export type CreateTickSource = (events: TickSourceEvents) => TickSource;

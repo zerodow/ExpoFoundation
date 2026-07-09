@@ -55,6 +55,7 @@
       "filled": "Đã khớp",
       "rejected": "Bị từ chối",
       "cancelled": "Đã hủy"
-    }
+    },
+    "notConnected": "Mất kết nối, chưa gửi lệnh"
   }
 }

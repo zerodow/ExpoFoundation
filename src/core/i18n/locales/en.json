@@ -55,6 +55,7 @@
       "filled": "Filled",
       "rejected": "Rejected",
       "cancelled": "Cancelled"
-    }
+    },
+    "notConnected": "Not connected — order not sent"
   }
 }

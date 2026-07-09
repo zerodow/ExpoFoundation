@@ -106,4 +106,22 @@ describe('ws envelope', () => {
   it('rejects unknown message types', () => {
     expect(clientMessageSchema.safeParse({ type: 'hack', payload: {} }).success).toBe(false);
   });
+
+  it('parses placeOrder envelope and rejects invalid payloads inside it', () => {
+    const order = {
+      clientOrderId: 'client-1234',
+      ticker: 'FPT',
+      side: 'buy',
+      type: 'LO',
+      qty: 100,
+      price: 91_500,
+    };
+    expect(clientMessageSchema.safeParse({ type: 'placeOrder', payload: order }).success).toBe(
+      true,
+    );
+    expect(
+      clientMessageSchema.safeParse({ type: 'placeOrder', payload: { ...order, qty: -1 } })
+        .success,
+    ).toBe(false);
+  });
 });

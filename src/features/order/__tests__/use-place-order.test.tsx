@@ -10,6 +10,7 @@ import {
 } from '@/core/realtime';
 
 import { useOrdersStore } from '../orders-store';
+import { useOrderUpdatesRouting } from '../use-order-updates-routing';
 import { usePlaceOrder } from '../use-place-order';
 
 const mockedAuth = LocalAuthentication as jest.Mocked<typeof LocalAuthentication>;
@@ -50,12 +51,34 @@ describe('usePlaceOrder', () => {
     expect(outcome).toBe('sent');
     expect(memory?.sentPayloads).toHaveLength(1);
     expect(memory?.sentPayloads[0]).toMatchObject({
-      ticker: 'FPT',
-      side: 'buy',
-      type: 'LO',
-      qty: 100,
-      price: 91_500,
+      type: 'placeOrder',
+      payload: {
+        ticker: 'FPT',
+        side: 'buy',
+        type: 'LO',
+        qty: 100,
+        price: 91_500,
+      },
     });
+  });
+
+  it('refuses to place orders while disconnected', async () => {
+    const { result } = await renderHook(() => usePlaceOrder('FPT'), { wrapper: Providers });
+
+    await act(async () => {
+      memory?.emitState('closed');
+    });
+
+    let outcome: string | undefined;
+    await act(async () => {
+      outcome = await result.current(
+        { side: 'buy', type: 'LO', qty: 100, price: 91_500 },
+        'confirm',
+      );
+    });
+
+    expect(outcome).toBe('not-connected');
+    expect(memory?.sentPayloads).toHaveLength(0);
   });
 
   it('cancels when biometric authentication fails', async () => {
@@ -84,12 +107,14 @@ describe('usePlaceOrder', () => {
       await result.current({ side: 'sell', type: 'MP', qty: 200, price: 91_500 }, 'confirm');
     });
 
-    expect(memory?.sentPayloads[0]).toMatchObject({ type: 'MP' });
-    expect((memory?.sentPayloads[0] as { price?: number }).price).toBeUndefined();
+    expect(memory?.sentPayloads[0]).toMatchObject({ payload: { type: 'MP' } });
+    expect(
+      (memory?.sentPayloads[0] as { payload: { price?: number } }).payload.price,
+    ).toBeUndefined();
   });
 
-  it('routes lifecycle updates into the orders store', async () => {
-    await renderHook(() => usePlaceOrder('FPT'), { wrapper: Providers });
+  it('app-level routing pipes lifecycle updates into the orders store', async () => {
+    await renderHook(() => useOrderUpdatesRouting(), { wrapper: Providers });
 
     const update: Order = {
       id: 'ORD-9',

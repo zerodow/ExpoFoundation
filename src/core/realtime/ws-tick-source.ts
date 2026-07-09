@@ -97,9 +97,14 @@ export function createWsTickSource({
 
   function openSocket(): void {
     setState('connecting');
-    ws = createWebSocket(url);
+    const socket = createWebSocket(url);
+    ws = socket;
 
-    ws.onopen = () => {
+    // Every handler guards on socket identity — events from a superseded
+    // socket (disconnect→connect races, late closes) must not touch the
+    // current session. (Review finding H1.)
+    socket.onopen = () => {
+      if (socket !== ws) return;
       attempt = 0;
       setState('open');
       const pending = queue;
@@ -108,7 +113,8 @@ export function createWsTickSource({
       startPing();
     };
 
-    ws.onmessage = (event) => {
+    socket.onmessage = (event) => {
+      if (socket !== ws) return;
       let parsed: unknown;
       try {
         parsed = JSON.parse(String(event.data));
@@ -131,11 +137,12 @@ export function createWsTickSource({
       }
     };
 
-    ws.onerror = () => {
+    socket.onerror = () => {
       // onclose always follows onerror; reconnect handled there.
     };
 
-    ws.onclose = () => {
+    socket.onclose = () => {
+      if (socket !== ws) return;
       stopPing();
       queue = [];
       if (intentionalClose) {
@@ -149,7 +156,8 @@ export function createWsTickSource({
 
   return {
     connect(): void {
-      if (state === 'connecting' || state === 'open') return;
+      // 'degraded' is transient — auto-reconnect is already in flight.
+      if (state === 'connecting' || state === 'open' || state === 'degraded') return;
       intentionalClose = false;
       attempt = 0;
       openSocket();
@@ -163,11 +171,11 @@ export function createWsTickSource({
         reconnectTimer = undefined;
       }
       queue = [];
-      if (ws) {
-        ws.close();
-      } else {
-        setState('closed');
-      }
+      const socket = ws;
+      ws = undefined; // Detach first — late events from it are ignored.
+      socket?.close();
+      // Unconditional: a socket already CLOSED never fires onclose again.
+      setState('closed');
     },
 
     subscribe(tickers: string[]): void {
@@ -180,8 +188,12 @@ export function createWsTickSource({
       sendRaw(JSON.stringify({ type: 'unsubscribe', payload: { tickers } }));
     },
 
-    send(payload: unknown): void {
-      sendRaw(JSON.stringify(payload));
+    send(payload: unknown): boolean {
+      // Orders and other critical frames must not ride the reconnect queue:
+      // a queued order placed during an outage would execute later, silently.
+      if (!ws || ws.readyState !== OPEN) return false;
+      ws.send(JSON.stringify(payload));
+      return true;
     },
   };
 }

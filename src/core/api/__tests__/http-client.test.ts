@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { createTokenManager } from '../token-manager';
+import { sessionInvalidation } from '../session-invalidation';
 import { ApiError, ContractViolationError, createApiClient } from '../http-client';
 
 const payloadSchema = z.object({ value: z.number() });
@@ -94,6 +95,32 @@ describe('http client', () => {
     const manager = await makeManagerWithTokens();
     const client = createApiClient(manager);
     fetchMock.mockResolvedValueOnce(jsonResponse(200, { value: 'not-a-number' }));
+
+    await expect(client.request('/thing', { schema: payloadSchema })).rejects.toBeInstanceOf(
+      ContractViolationError,
+    );
+  });
+
+  it('tears the session down when refresh definitively fails', async () => {
+    const manager = await makeManagerWithTokens();
+    const client = createApiClient(manager);
+    const invalidated = jest.fn();
+    const unregister = sessionInvalidation.register(invalidated);
+
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse(401, {})) // original request
+      .mockResolvedValueOnce(jsonResponse(401, {})); // refresh endpoint rejects
+
+    await expect(client.request('/thing', { schema: payloadSchema })).rejects.toThrow();
+    expect(invalidated).toHaveBeenCalledTimes(1);
+    expect(manager.getAccessToken()).toBeNull();
+    unregister();
+  });
+
+  it('rejects 200 responses whose body is not JSON', async () => {
+    const manager = await makeManagerWithTokens();
+    const client = createApiClient(manager);
+    fetchMock.mockResolvedValueOnce(new Response('<html>oops</html>', { status: 200 }));
 
     await expect(client.request('/thing', { schema: payloadSchema })).rejects.toBeInstanceOf(
       ContractViolationError,

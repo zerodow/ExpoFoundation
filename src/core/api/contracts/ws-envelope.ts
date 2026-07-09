@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { orderSchema } from './order';
+import { orderSchema, placeOrderRequestSchema } from './order';
 import { quoteSchema } from './market';
 
 /**
@@ -13,6 +13,9 @@ export const clientMessageSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('subscribe'), payload: z.object({ tickers: z.array(z.string()) }) }),
   z.object({ type: z.literal('unsubscribe'), payload: z.object({ tickers: z.array(z.string()) }) }),
   z.object({ type: z.literal('ping'), ts: z.number().int() }),
+  // Order placement rides the socket in the mock protocol; the internal
+  // backend may swap this for REST without touching UI code.
+  z.object({ type: z.literal('placeOrder'), payload: placeOrderRequestSchema }),
 ]);
 
 export const serverMessageSchema = z.discriminatedUnion('type', [

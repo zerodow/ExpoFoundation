@@ -196,4 +196,52 @@ describe('ws tick source', () => {
     source.connect();
     expect(sockets().length).toBe(1);
   });
+
+  it('disconnect during backoff leaves a reconnectable closed state', () => {
+    const { source, states, sockets } = setup();
+    source.connect();
+    sockets()[0]?.serverOpen();
+    sockets()[0]?.serverDrop(); // reconnect scheduled
+
+    source.disconnect(); // during the backoff window
+    expect(states.at(-1)).toBe('closed');
+    jest.advanceTimersByTime(60_000);
+    expect(sockets().length).toBe(1); // no zombie reconnect
+
+    source.connect(); // must work again — not bricked
+    expect(sockets().length).toBe(2);
+  });
+
+  it('a late close from a superseded socket cannot kill the new session', () => {
+    const { source, states, sockets } = setup();
+    source.connect();
+    const first = sockets()[0];
+    first?.serverOpen();
+
+    source.disconnect();
+    source.connect();
+    const second = sockets()[1];
+    second?.serverOpen();
+
+    // Old socket fires a late close — must be ignored entirely.
+    first?.serverDrop();
+
+    expect(states.at(-1)).toBe('open');
+    // Window long enough to catch an erroneous backoff reconnect (max ~2s at
+    // attempt 0-1) but short of the heartbeat cycle (15s).
+    jest.advanceTimersByTime(5_000);
+    expect(sockets().length).toBe(2); // no duplicate reconnect socket
+  });
+
+  it('send() writes only on an open link and never queues', () => {
+    const { source, sockets } = setup();
+    expect(source.send({ type: 'placeOrder' })).toBe(false); // not connected
+
+    source.connect();
+    expect(source.send({ type: 'placeOrder' })).toBe(false); // connecting — refuse, don't queue
+
+    sockets()[0]?.serverOpen();
+    expect(source.send({ type: 'placeOrder' })).toBe(true);
+    expect(sockets()[0]?.sent.some((f) => f.includes('placeOrder'))).toBe(true);
+  });
 });

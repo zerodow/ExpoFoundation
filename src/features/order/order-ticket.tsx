@@ -37,7 +37,12 @@ export function OrderTicket({ symbol }: OrderTicketProps) {
   const onSubmit = handleSubmit(async (values) => {
     setFeedback(null);
     const result = await placeOrder(values, t('order.confirmPrompt', { ticker: symbol.ticker }));
-    setFeedback(result === 'sent' ? t('order.sent') : t('order.cancelled'));
+    const feedbackByResult = {
+      sent: t('order.sent'),
+      'biometric-cancelled': t('order.cancelled'),
+      'not-connected': t('order.notConnected'),
+    } as const;
+    setFeedback(feedbackByResult[result]);
   });
 
   const inputStyle = {
@@ -129,10 +134,17 @@ export function OrderTicket({ symbol }: OrderTicketProps) {
       <Pressable
         testID="order-submit"
         accessibilityRole="button"
+        // Double-taps during the biometric prompt would mint fresh
+        // clientOrderIds → duplicate orders (review M4).
+        disabled={formState.isSubmitting}
         onPress={onSubmit}
         style={[
           styles.submit,
-          { backgroundColor: side === 'buy' ? market.up : market.down, marginTop: spacing.sm },
+          {
+            backgroundColor: side === 'buy' ? market.up : market.down,
+            marginTop: spacing.sm,
+            opacity: formState.isSubmitting ? 0.6 : 1,
+          },
         ]}
       >
         <ThemedText style={styles.toggleActiveLabel}>

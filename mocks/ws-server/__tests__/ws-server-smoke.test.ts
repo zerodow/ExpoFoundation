@@ -64,12 +64,15 @@ describe('mock ws server smoke', () => {
     const statuses: string[] = [];
     ws.send(
       JSON.stringify({
-        clientOrderId: 'client-9999',
-        ticker: 'FPT',
-        side: 'buy',
-        type: 'LO',
-        qty: 100,
-        price: 91_500,
+        type: 'placeOrder',
+        payload: {
+          clientOrderId: 'client-9999',
+          ticker: 'FPT',
+          side: 'buy',
+          type: 'LO',
+          qty: 100,
+          price: 91_500,
+        },
       }),
     );
 

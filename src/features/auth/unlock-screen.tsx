@@ -8,13 +8,14 @@ import { Screen } from '@/shared/ui/screen';
 import { ThemedText } from '@/shared/ui/themed-text';
 
 import { useSessionStore } from './session-store';
+import { useSignOut } from './use-sign-out';
 
 /** Full-screen lock shown when a session must re-authenticate. */
 export function UnlockScreen() {
   const { t } = useTranslation();
   const { colors, spacing } = useTheme();
   const unlock = useSessionStore((s) => s.unlock);
-  const signOut = useSessionStore((s) => s.signOut);
+  const signOut = useSignOut();
 
   const onUnlock = useCallback(async () => {
     const result = await authenticateBiometric(t('auth.unlockPrompt'));
@@ -35,7 +36,11 @@ export function UnlockScreen() {
         >
           <ThemedText style={styles.buttonLabel}>{t('auth.unlock')}</ThemedText>
         </Pressable>
-        <Pressable testID="unlock-signout" accessibilityRole="button" onPress={signOut}>
+        <Pressable
+          testID="unlock-signout"
+          accessibilityRole="button"
+          onPress={() => void signOut()}
+        >
           <ThemedText variant="caption" secondary style={{ marginTop: spacing.lg }}>
             {t('auth.signOut')}
           </ThemedText>

@@ -33,7 +33,7 @@ export interface RealtimeProviderProps extends PropsWithChildren {
 
 interface RealtimePipeline {
   value: RealtimeContextValue;
-  scheduler: { stop(): void };
+  scheduler: { start(): void; stop(): void };
 }
 
 function buildPipeline(
@@ -63,7 +63,8 @@ function buildPipeline(
   });
 
   subscriptions = createSubscriptionManager(source);
-  scheduler.start();
+  // NOTE: scheduler deliberately NOT started here — construction must stay
+  // side-effect-free; the provider effect owns start/stop symmetrically.
 
   return {
     scheduler,
@@ -95,6 +96,9 @@ export function RealtimeProvider({
   const [pipeline] = useState(() => buildPipeline(createSource, flushIntervalMs));
 
   useEffect(() => {
+    // Symmetric setup/teardown — survives StrictMode double-invoke and
+    // remounts (review finding H2).
+    pipeline.scheduler.start();
     pipeline.value.source.connect();
     return () => {
       pipeline.scheduler.stop();

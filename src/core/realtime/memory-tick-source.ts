@@ -17,7 +17,10 @@ export function createMemoryTickSource(events: TickSourceEvents) {
     disconnect: () => events.onStateChange('closed'),
     subscribe: (tickers) => subscribeCalls.push([...tickers]),
     unsubscribe: (tickers) => unsubscribeCalls.push([...tickers]),
-    send: (payload) => sentPayloads.push(payload),
+    send: (payload) => {
+      sentPayloads.push(payload);
+      return true;
+    },
   };
 
   return {
