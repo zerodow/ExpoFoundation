@@ -137,6 +137,5 @@ if (require.main === module) {
     seed: Number(readFlag('seed') ?? 42),
     chaos: args.includes('--chaos'),
   });
-  // eslint-disable-next-line no-console -- CLI feedback
   console.log(`mock ws server listening on ws://localhost:${server.port}`);
 }
