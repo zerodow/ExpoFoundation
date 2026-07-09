@@ -42,8 +42,10 @@ const config: ExpoConfig = {
           minSdkVersion: 24,
           // R8 shrinking/obfuscation for release builds.
           enableProguardInReleaseBuilds: true,
-          // Fintech: no cleartext HTTP ever (dev uses ws:// only via the mock, on-device builds use tunnels/https).
-          usesCleartextTraffic: false,
+          // Fintech: no cleartext HTTP ever in real builds. E2E builds opt in
+          // (E2E_BUILD=true) so the emulator can reach the mock servers on
+          // the host (10.0.2.2) — never set for store builds.
+          usesCleartextTraffic: process.env.E2E_BUILD === 'true',
         },
       },
     ],

@@ -1,0 +1,11 @@
+{
+  "$comment": "Single source of truth for device performance budgets (brainstorm §5). Consumed by e2e/scripts/check-budgets.cjs against Flashlight reports.",
+  "minFlashlightScore": 70,
+  "minAverageFps": 55,
+  "maxAverageCpuPct": 85,
+  "maxRamMb": 600,
+  "coldStartMs": 2000,
+  "boardTtiMs": 1500,
+  "jsStallMs": 200,
+  "enforcement": "warn-first-month; flip PERF_GATE=fail after baseline stabilizes"
+}

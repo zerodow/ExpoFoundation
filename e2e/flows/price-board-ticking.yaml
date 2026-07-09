@@ -1,0 +1,30 @@
+appId: com.robofoundation.app
+name: Price board streams live ticks
+---
+- runFlow: login.yaml
+- assertVisible:
+    id: "price-row-FPT"
+# Wait for the first tick to replace the placeholder.
+- extendedWaitUntil:
+    notVisible:
+      text: "—"
+    timeout: 15000
+    optional: true
+- copyTextFrom:
+    id: "price-last-FPT"
+- evalScript: ${output.firstPrice = maestro.copiedText}
+# At mock speed x10 a fresh FPT tick lands well within this window.
+- waitForAnimationToEnd:
+    timeout: 5000
+- copyTextFrom:
+    id: "price-last-FPT"
+- assertTrue: ${maestro.copiedText != '—'}
+# Volume accumulates monotonically → text must change between reads.
+- copyTextFrom:
+    id: "price-row-FPT"
+- evalScript: ${output.firstRow = maestro.copiedText}
+- waitForAnimationToEnd:
+    timeout: 5000
+- copyTextFrom:
+    id: "price-row-FPT"
+- assertTrue: ${maestro.copiedText != output.firstRow}

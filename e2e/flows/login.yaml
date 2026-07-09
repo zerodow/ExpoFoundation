@@ -1,0 +1,20 @@
+appId: com.robofoundation.app
+name: Login happy path
+---
+- launchApp:
+    clearState: true
+- assertVisible:
+    id: "screen-login"
+- tapOn:
+    id: "login-username"
+- inputText: "demo"
+- tapOn:
+    id: "login-password"
+- inputText: "secret123"
+- hideKeyboard
+- tapOn:
+    id: "login-submit"
+- extendedWaitUntil:
+    visible:
+      id: "screen-watchlist"
+    timeout: 10000

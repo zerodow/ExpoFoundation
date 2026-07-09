@@ -12,7 +12,7 @@ module.exports = {
     '/node_modules/',
     '/.expo/',
     '/plans/',
-    '/e2e/',
+    '/e2e/flows/',
     '/.claude/',
     '-test-helpers\\.tsx?$',
   ],

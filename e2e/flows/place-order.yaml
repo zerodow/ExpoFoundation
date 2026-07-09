@@ -1,0 +1,29 @@
+appId: com.robofoundation.app
+name: Place LO order and observe lifecycle
+---
+- runFlow: login.yaml
+- tapOn:
+    text: "Lệnh"
+- extendedWaitUntil:
+    visible:
+      id: "order-ticket"
+    timeout: 10000
+- assertVisible:
+    id: "orders-empty"
+- tapOn:
+    id: "order-qty"
+- eraseText
+- inputText: "100"
+- hideKeyboard
+# Emulators without biometric enrollment degrade open by design (dev policy).
+- tapOn:
+    id: "order-submit"
+- extendedWaitUntil:
+    visible:
+      id: "order-feedback"
+    timeout: 10000
+# Lifecycle lands via WS: pending → filled/rejected within simulator latency.
+- extendedWaitUntil:
+    visible:
+      id: "order-status-.*"
+    timeout: 15000

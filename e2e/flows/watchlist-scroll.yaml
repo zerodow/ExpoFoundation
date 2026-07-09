@@ -1,0 +1,28 @@
+appId: com.robofoundation.app
+name: Scroll the board under live ticks (Flashlight measurement flow)
+---
+- runFlow: login.yaml
+- assertVisible:
+    id: "price-row-VIC"
+# Scroll through the watchlist while the storm is running — this is the
+# scenario Flashlight measures FPS/CPU/RAM against.
+- repeat:
+    times: 4
+    commands:
+      - swipe:
+          from:
+            id: "price-board-list"
+          direction: UP
+      - waitForAnimationToEnd:
+          timeout: 2000
+- repeat:
+    times: 4
+    commands:
+      - swipe:
+          from:
+            id: "price-board-list"
+          direction: DOWN
+      - waitForAnimationToEnd:
+          timeout: 2000
+- assertVisible:
+    id: "price-row-VIC"
