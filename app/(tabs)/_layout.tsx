@@ -1,11 +1,18 @@
-import { Tabs } from 'expo-router';
+import { Redirect, Tabs } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { useTheme } from '@/core/theme/theme-provider';
+import { useSessionStore } from '@/features/auth/session-store';
 
 export default function TabsLayout() {
   const { t } = useTranslation();
   const { colors } = useTheme();
+  const status = useSessionStore((s) => s.status);
+
+  // Unauthenticated users never see the trading shell.
+  if (status === 'unauthenticated') {
+    return <Redirect href="/login" />;
+  }
 
   return (
     <Tabs

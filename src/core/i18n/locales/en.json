@@ -23,5 +23,38 @@
     "connecting": "Reconnecting...",
     "degraded": "Connection unstable",
     "closed": "Disconnected"
+  },
+  "auth": {
+    "title": "Sign in",
+    "username": "Username",
+    "password": "Password",
+    "usernameInvalid": "Username must be at least 3 characters",
+    "passwordInvalid": "Password must be at least 6 characters",
+    "loginFailed": "Sign-in failed, please try again",
+    "signIn": "Sign in",
+    "locked": "Session locked",
+    "unlock": "Unlock",
+    "unlockPrompt": "Authenticate to continue",
+    "signOut": "Sign out"
+  },
+  "order": {
+    "buy": "Buy",
+    "sell": "Sell",
+    "qty": "Quantity",
+    "price": "Limit price",
+    "placeBuy": "Place buy order",
+    "placeSell": "Place sell order",
+    "confirmPrompt": "Authenticate to place {{ticker}} order",
+    "sent": "Order sent",
+    "cancelled": "Authentication cancelled",
+    "history": "Order history",
+    "empty": "No orders yet",
+    "status": {
+      "pending": "Pending",
+      "partial": "Partially filled",
+      "filled": "Filled",
+      "rejected": "Rejected",
+      "cancelled": "Cancelled"
+    }
   }
 }

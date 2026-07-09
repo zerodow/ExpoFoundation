@@ -23,5 +23,38 @@
     "connecting": "Đang kết nối lại...",
     "degraded": "Kết nối không ổn định",
     "closed": "Đã ngắt kết nối"
+  },
+  "auth": {
+    "title": "Đăng nhập",
+    "username": "Tên đăng nhập",
+    "password": "Mật khẩu",
+    "usernameInvalid": "Tên đăng nhập tối thiểu 3 ký tự",
+    "passwordInvalid": "Mật khẩu tối thiểu 6 ký tự",
+    "loginFailed": "Đăng nhập thất bại, vui lòng thử lại",
+    "signIn": "Đăng nhập",
+    "locked": "Phiên đã khóa",
+    "unlock": "Mở khóa",
+    "unlockPrompt": "Xác thực để tiếp tục",
+    "signOut": "Đăng xuất"
+  },
+  "order": {
+    "buy": "Mua",
+    "sell": "Bán",
+    "qty": "Khối lượng",
+    "price": "Giá đặt",
+    "placeBuy": "Đặt lệnh mua",
+    "placeSell": "Đặt lệnh bán",
+    "confirmPrompt": "Xác thực để đặt lệnh {{ticker}}",
+    "sent": "Đã gửi lệnh",
+    "cancelled": "Đã hủy xác thực",
+    "history": "Lịch sử lệnh",
+    "empty": "Chưa có lệnh nào",
+    "status": {
+      "pending": "Chờ khớp",
+      "partial": "Khớp một phần",
+      "filled": "Đã khớp",
+      "rejected": "Bị từ chối",
+      "cancelled": "Đã hủy"
+    }
   }
 }

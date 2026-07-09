@@ -124,7 +124,7 @@ export function startMockWsServer({
   };
 }
 
-// CLI entry: `tsx mocks/ws-server/index.ts --speed 10`
+// CLI entry: `tsx mocks/ws-server/index.ts --speed 10 [--rest]`
 if (require.main === module) {
   const args = process.argv.slice(2);
   const readFlag = (name: string) => {
@@ -138,4 +138,12 @@ if (require.main === module) {
     chaos: args.includes('--chaos'),
   });
   console.log(`mock ws server listening on ws://localhost:${server.port}`);
+
+  if (args.includes('--rest')) {
+    // Lazy import keeps the ws server usable standalone.
+    void import('../rest-server').then(({ startMockRestServer }) => {
+      const rest = startMockRestServer(Number(readFlag('rest-port') ?? 8082));
+      console.log(`mock rest server listening on http://localhost:${rest.port}`);
+    });
+  }
 }
