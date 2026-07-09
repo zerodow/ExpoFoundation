@@ -2,14 +2,13 @@ appId: com.robofoundation.app
 name: Place LO order and observe lifecycle
 ---
 - runFlow: login.yaml
+# Center floating tab opens the trading ticket.
 - tapOn:
-    text: "Lệnh"
+    id: "tab-trade"
 - extendedWaitUntil:
     visible:
       id: "order-ticket"
     timeout: 10000
-- assertVisible:
-    id: "orders-empty"
 - tapOn:
     id: "order-qty"
 - eraseText
@@ -22,7 +21,9 @@ name: Place LO order and observe lifecycle
     visible:
       id: "order-feedback"
     timeout: 10000
-# Lifecycle lands via WS: pending → filled/rejected within simulator latency.
+# Lifecycle lands via WS on the history tab: pending → filled/rejected.
+- tapOn:
+    id: "tab-orders"
 - extendedWaitUntil:
     visible:
       id: "order-status-.*"

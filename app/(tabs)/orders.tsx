@@ -1,5 +1,5 @@
-import { OrdersScreen } from '@/features/order/orders-screen';
+import { OrdersHistoryScreen } from '@/features/order/orders-history-screen';
 
 export default function OrdersTab() {
-  return <OrdersScreen />;
+  return <OrdersHistoryScreen />;
 }

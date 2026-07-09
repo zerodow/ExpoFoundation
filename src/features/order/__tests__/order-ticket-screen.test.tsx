@@ -9,8 +9,7 @@ import { createQueryClient } from '@/core/api/query-client';
 import { createMemoryTickSource, RealtimeProvider } from '@/core/realtime';
 import { ThemeProvider } from '@/core/theme/theme-provider';
 
-import { OrdersScreen } from '../orders-screen';
-import { useOrdersStore } from '../orders-store';
+import { OrderTicketScreen } from '../order-ticket-screen';
 
 const fptSymbol = {
   ticker: 'FPT',
@@ -33,23 +32,18 @@ function Providers({ children }: PropsWithChildren) {
   );
 }
 
-describe('OrdersScreen', () => {
-  beforeEach(() => {
-    useOrdersStore.getState().clear();
-  });
-
-  it('renders the ticket once symbols load, with empty order history', async () => {
+describe('OrderTicketScreen', () => {
+  it('renders the ticket once symbols load', async () => {
     jest.spyOn(apiClient, 'request').mockResolvedValueOnce([fptSymbol]);
 
     await render(
       <Providers>
-        <OrdersScreen />
+        <OrderTicketScreen />
       </Providers>,
     );
 
+    expect(screen.getByTestId('screen-trade')).toBeOnTheScreen();
     await waitFor(() => expect(screen.getByTestId('order-ticket')).toBeOnTheScreen());
-    expect(screen.getByTestId('orders-empty')).toBeOnTheScreen();
-    expect(screen.getByTestId('order-side-buy')).toBeOnTheScreen();
     expect(screen.getByTestId('order-qty')).toBeOnTheScreen();
   });
 });

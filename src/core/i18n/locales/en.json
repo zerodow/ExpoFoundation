@@ -3,7 +3,8 @@
     "watchlist": "Watchlist",
     "portfolio": "Portfolio",
     "orders": "Orders",
-    "settings": "Settings"
+    "settings": "Settings",
+    "trade": "Trade"
   },
   "common": {
     "loading": "Loading...",

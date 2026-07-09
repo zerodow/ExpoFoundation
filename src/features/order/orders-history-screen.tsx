@@ -9,14 +9,12 @@ import { Screen } from '@/shared/ui/screen';
 import { ThemedText } from '@/shared/ui/themed-text';
 import { formatPrice, formatQuantity } from '@/shared/utils/format';
 
-import { OrderTicket } from './order-ticket';
 import { sortOrdersNewestFirst, useOrdersStore } from './orders-store';
-import { useSymbols } from './use-symbols';
 
-/** Default instrument for the vertical slice; symbol picker comes later. */
-const DEFAULT_TICKER = 'FPT';
-
-function statusColor(status: Order['status'], colors: { success: string; danger: string; textSecondary: string }) {
+function statusColor(
+  status: Order['status'],
+  colors: { success: string; danger: string; textSecondary: string },
+) {
   switch (status) {
     case 'filled':
       return colors.success;
@@ -57,30 +55,16 @@ function OrderListItem({ order }: { order: Order }) {
   );
 }
 
-export function OrdersScreen() {
+/** Orders tab: lifecycle history streamed from the realtime channel. */
+export function OrdersHistoryScreen() {
   const { t } = useTranslation();
   const { spacing } = useTheme();
   const ordersById = useOrdersStore((s) => s.orders);
   const orders = useMemo(() => sortOrdersNewestFirst(ordersById), [ordersById]);
-  const symbols = useSymbols();
-
-  const symbol = symbols.data?.get(DEFAULT_TICKER);
 
   return (
     <Screen testID="screen-orders">
       <ThemedText variant="heading" style={{ marginBottom: spacing.md }}>
-        {t('tabs.orders')}
-      </ThemedText>
-
-      {symbol ? (
-        <OrderTicket symbol={symbol} />
-      ) : (
-        <ThemedText testID="ticket-loading" secondary>
-          {t('common.loading')}
-        </ThemedText>
-      )}
-
-      <ThemedText variant="title" style={{ marginTop: spacing.lg, marginBottom: spacing.sm }}>
         {t('order.history')}
       </ThemedText>
       {orders.length === 0 ? (
