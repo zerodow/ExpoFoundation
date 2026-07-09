@@ -16,7 +16,8 @@
     "mock:ws": "tsx mocks/ws-server/index.ts",
     "mock:ws:storm": "tsx mocks/ws-server/index.ts --speed 10",
     "test:perf": "reassure",
-    "test:perf:baseline": "reassure --baseline"
+    "test:perf:baseline": "reassure --baseline",
+    "sourcemaps:upload": "./scripts/upload-sourcemaps.sh"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.4.0",

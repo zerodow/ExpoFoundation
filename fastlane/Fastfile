@@ -1,0 +1,90 @@
+# Fastlane owns signing + distribution only; `expo prebuild` owns native
+# project generation. Every credential-dependent lane guards its env and
+# aborts with a friendly message so CI stays green before secrets exist.
+# Secrets matrix: docs/ci-cd.md.
+
+def require_env!(*keys)
+  missing = keys.reject { |k| ENV[k].to_s.strip != '' }
+  UI.user_error!("Missing required env: #{missing.join(', ')} — see docs/ci-cd.md") unless missing.empty?
+end
+
+platform :android do
+  desc 'Build a signed release AAB (falls back to unsigned APK without keystore secrets)'
+  lane :build do
+    if ENV['ANDROID_KEYSTORE_B64'].to_s.strip.empty?
+      UI.important('No ANDROID_KEYSTORE_B64 — building debug-signed release APK only')
+      gradle(project_dir: 'android', task: 'assembleRelease')
+      next
+    end
+
+    require_env!('ANDROID_KEYSTORE_PASSWORD', 'ANDROID_KEY_ALIAS', 'ANDROID_KEY_PASSWORD')
+    keystore_path = File.expand_path('../android/app/release.keystore', __dir__)
+    File.binwrite(keystore_path, Base64.decode64(ENV.fetch('ANDROID_KEYSTORE_B64')))
+
+    gradle(
+      project_dir: 'android',
+      task: 'bundleRelease',
+      properties: {
+        'android.injected.signing.store.file' => keystore_path,
+        'android.injected.signing.store.password' => ENV.fetch('ANDROID_KEYSTORE_PASSWORD'),
+        'android.injected.signing.key.alias' => ENV.fetch('ANDROID_KEY_ALIAS'),
+        'android.injected.signing.key.password' => ENV.fetch('ANDROID_KEY_PASSWORD'),
+      },
+    )
+  end
+
+  desc 'Distribute the latest build to Firebase App Distribution'
+  lane :distribute_firebase do
+    require_env!('FIREBASE_APP_ID', 'FIREBASE_CREDENTIALS_JSON_B64')
+    credentials_path = File.expand_path('../firebase-credentials.json', __dir__)
+    File.binwrite(credentials_path, Base64.decode64(ENV.fetch('FIREBASE_CREDENTIALS_JSON_B64')))
+
+    firebase_app_distribution(
+      app: ENV.fetch('FIREBASE_APP_ID'),
+      service_credentials_file: credentials_path,
+      android_artifact_type: 'APK',
+      android_artifact_path: 'android/app/build/outputs/apk/release/app-release.apk',
+      groups: ENV.fetch('FIREBASE_TESTER_GROUPS', 'internal'),
+    )
+  end
+
+  desc 'Submit the release AAB to Google Play (internal track)'
+  lane :submit_store do
+    require_env!('PLAY_STORE_CREDENTIALS_JSON_B64')
+    credentials_path = File.expand_path('../play-credentials.json', __dir__)
+    File.binwrite(credentials_path, Base64.decode64(ENV.fetch('PLAY_STORE_CREDENTIALS_JSON_B64')))
+
+    upload_to_play_store(
+      track: ENV.fetch('PLAY_TRACK', 'internal'),
+      aab: 'android/app/build/outputs/bundle/release/app-release.aab',
+      json_key: credentials_path,
+    )
+  end
+end
+
+platform :ios do
+  desc 'Build a signed IPA via match (skips cleanly without signing secrets)'
+  lane :build do
+    require_env!('MATCH_GIT_URL', 'MATCH_PASSWORD')
+    setup_ci if ENV['CI']
+    match(type: 'appstore', readonly: true)
+
+    build_app(
+      workspace: 'ios/RoboFoundation.xcworkspace',
+      scheme: 'RoboFoundation',
+      export_method: 'app-store',
+      output_directory: 'build',
+    )
+  end
+
+  desc 'Upload the IPA to TestFlight'
+  lane :distribute_testflight do
+    require_env!('APP_STORE_CONNECT_API_KEY_B64', 'APP_STORE_CONNECT_KEY_ID', 'APP_STORE_CONNECT_ISSUER_ID')
+    app_store_connect_api_key(
+      key_id: ENV.fetch('APP_STORE_CONNECT_KEY_ID'),
+      issuer_id: ENV.fetch('APP_STORE_CONNECT_ISSUER_ID'),
+      key_content: Base64.decode64(ENV.fetch('APP_STORE_CONNECT_API_KEY_B64')),
+    )
+    upload_to_testflight(ipa: 'build/RoboFoundation.ipa', skip_waiting_for_build_processing: true)
+  end
+end

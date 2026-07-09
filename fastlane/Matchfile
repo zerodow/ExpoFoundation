@@ -1,0 +1,6 @@
+# fastlane match — certificate storage in a private git repo.
+# TODO(user): set MATCH_GIT_URL secret; see docs/ci-cd.md secrets matrix.
+git_url(ENV.fetch('MATCH_GIT_URL', ''))
+storage_mode('git')
+type('appstore')
+readonly(true)
