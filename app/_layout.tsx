@@ -34,6 +34,8 @@ function SessionGatedStack() {
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="login" />
+      <Stack.Screen name="perf-combo" />
+      <Stack.Screen name="perf-contention" />
     </Stack>
   );
 }

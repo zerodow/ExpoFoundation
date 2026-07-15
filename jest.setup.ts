@@ -9,10 +9,33 @@ jest.mock('react-native-worklets', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports -- jest.mock factories cannot use static imports
   require('react-native-worklets/lib/module/mock'),
 );
-jest.mock('react-native-reanimated', () =>
+jest.mock('react-native-reanimated', () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports -- jest.mock factories cannot use static imports
-  require('react-native-reanimated/mock'),
-);
+  const mock = require('react-native-reanimated/mock');
+  return {
+    ...mock,
+    // The official mock omits useFrameCallback; stub it so components driving a
+    // UI-thread frame loop mount under jest without actually running the loop.
+    useFrameCallback: () => ({ setActive: () => {}, isActive: false }),
+  };
+});
+
+// expo-router pulls in Metro-only entry wiring that throws under plain jest.
+// Components consume only the imperative `router`, so a light stub is enough.
+jest.mock('expo-router', () => {
+  const noop = (): void => {};
+  const Null = (): null => null;
+  const stackLike = Object.assign((): null => null, { Screen: Null });
+  return {
+    router: { push: noop, back: noop, replace: noop, navigate: noop, dismiss: noop },
+    useRouter: () => ({ push: noop, back: noop, replace: noop, navigate: noop, dismiss: noop }),
+    useFocusEffect: noop,
+    Redirect: Null,
+    Link: ({ children }: { children?: unknown }) => children ?? null,
+    Stack: stackLike,
+    Tabs: stackLike,
+  };
+});
 
 jest.mock('react-native-safe-area-context', () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports -- jest.mock factories cannot use static imports

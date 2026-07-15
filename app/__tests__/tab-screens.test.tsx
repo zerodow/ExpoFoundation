@@ -13,11 +13,12 @@ function Providers({ children }: PropsWithChildren) {
 }
 
 // Watchlist and orders tabs are covered by their feature suites (they need
-// realtime/query providers); the static tabs smoke-test here.
+// realtime/query providers). The portfolio/settings tabs currently host the
+// performance experiments; smoke-test that they mount with their heading.
 describe('tab screens smoke', () => {
   it.each([
-    ['screen-portfolio', PortfolioScreen, 'Danh mục'],
-    ['screen-settings', SettingsScreen, 'Cài đặt'],
+    ['screen-perf-list', PortfolioScreen, 'Danh sách lớn'],
+    ['screen-perf-anim', SettingsScreen, 'Animation phức tạp'],
   ] as const)('%s renders its heading', async (testId, Component, heading) => {
     await render(
       <Providers>

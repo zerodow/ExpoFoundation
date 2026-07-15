@@ -1,0 +1,6 @@
+<svg width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Placeholder tạm cho asset riêng của feature portfolio. -->
+  <rect x="1" y="1" width="46" height="46" rx="8" stroke="currentColor" stroke-width="2" stroke-dasharray="4 4"/>
+  <path d="M12 36 L20 24 L28 30 L36 14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="36" cy="14" r="2.5" fill="currentColor"/>
+</svg>
