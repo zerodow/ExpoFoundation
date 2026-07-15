@@ -2,6 +2,10 @@
 
 This file is the always-loaded contract for ClaudeKit Engineer. Keep it short. Load the linked rule files only when the current task needs them.
 
+## Project Nature — a Foundation (read first)
+
+RoboFoundation is a **foundation / starter**, NOT a finished product: a skeleton plus infrastructure (realtime, security, auth/session, test harness, CI) for a React Native + Expo fintech trading app. Its features, mocks (in-memory / mock WS server), security controls, and patterns are **starting points meant to be enhanced and adapted** to real requirements — never treat them as complete, final, or immutable. When adding or reviewing code, prefer to harden and extend the baseline (real backend, real auth, stricter security, wider test coverage) over assuming it is production-ready. See `docs/project-roadmap.md` and `docs/security-posture.md` for the "before production" work.
+
 ## Core Rules
 
 - Optimize for the user's workflow: clear prompts, useful errors, real implementation, no performative ceremony — but always show the analysis behind any decision you ask the user to make.
@@ -11,6 +15,7 @@ This file is the always-loaded contract for ClaudeKit Engineer. Keep it short. L
 - Preserve secrets and private files. Never work around privacy hooks or commit credentials.
 - Use the repo's existing patterns, commands, and public contracts before inventing new ones.
 - Prefer small, focused changes. Add abstractions only when they remove real complexity.
+- Record substantive decisions and answered "why" questions as ADRs in `docs/decisions/` (use the `/decision-record` skill). Team-facing rationale belongs in the repo, not only in Claude memory.
 
 ## On-Demand References
 

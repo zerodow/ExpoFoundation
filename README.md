@@ -2,6 +2,9 @@
 
 Foundation cho app giao dịch chứng khoán & quản lý danh mục — React Native (Expo SDK 57, CNG, New Architecture), chuẩn bảo mật fintech, test harness đầy đủ, CI/CD không phụ thuộc EAS.
 
+> ⚠️ **Đây là một _foundation_ (nền tảng khởi đầu), KHÔNG phải sản phẩm hoàn chỉnh.**
+> Mọi thành phần — feature mẫu, mock (in-memory / mock WS), control bảo mật, pattern — là **điểm khởi đầu cần được enhance/điều chỉnh** cho phù hợp yêu cầu thực tế (backend thật, auth thật, siết bảo mật, thêm test), không nên coi là bản cuối hay bất biến. Xem `docs/project-roadmap.md` và `docs/security-posture.md` cho phần "phải làm trước prod".
+
 ## Quickstart
 
 ```bash
@@ -45,3 +48,14 @@ E2E + đo hiệu năng device: xem `e2e/README.md`.
 - `docs/native-integration-guide.md` — thêm native module / wrap vendor SDK (eKYC...)
 - `docs/ci-cd.md` — pipelines + bảng secrets
 - `docs/project-roadmap.md` — việc tiếp theo sau foundation
+
+## Custom Skills
+
+Các skill **tuỳ chỉnh riêng cho dự án** (nằm trong `.claude/skills/`). Gõ lệnh tương ứng trong Claude Code để dùng.
+
+> ⚠️ **Quy ước:** mọi skill custom mới **đều phải được thêm vào bảng này** để cả team biết và dùng — như một skill list chung.
+
+| Skill | Lệnh | Mục đích |
+|---|---|---|
+| onboard-member | `/onboard-member` | Onboard kỹ sư mới theo kiểu senior kèm junior: bám code thật, từng bước nhỏ, luôn giải thích *why*. Dùng khi có người mới vào hoặc muốn hiểu foundation/kiến trúc. 2 nhánh: tour kiến trúc (đọc code rồi dạy) & build feature thực hành (bottom-up, verify từng bước). Trả lời theo ngôn ngữ người học. |
+| decision-record | `/decision-record` | Ghi lại quyết định dự án dưới dạng ADR trong `docs/decisions/` để team truy vết lý do sau này. Dùng khi có quyết định/trade-off, chọn lib–pattern–threshold–schema, hoặc trả lời câu hỏi "vì sao làm thế này". 2 mức: 1 dòng trong Decision log, hoặc file ADR đánh số cho trade-off thật. |

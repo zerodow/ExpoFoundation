@@ -39,9 +39,14 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 
-# ClaudeKit runtime — track only repo-level rules
+# ClaudeKit runtime — track only repo-level rules + project-custom skills
+# (the ClaudeKit skill bundle is third-party; members install it themselves)
 /.claude/*
 !/.claude/rules/
+!/.claude/skills/
+/.claude/skills/*
+!/.claude/skills/onboard-member/
+!/.claude/skills/decision-record/
 
 # Plans are local working docs; only templates are tracked
 plans/**/*
