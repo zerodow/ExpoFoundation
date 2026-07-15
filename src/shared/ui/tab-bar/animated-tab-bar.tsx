@@ -50,16 +50,16 @@ const ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
 
 const INDICATOR_WIDTH = 40;
 const INDICATOR_HEIGHT = 3;
-/** Diameter of the icon-only order button seated inside the bump. */
-const CENTER_SIZE = 52;
+/** Size of the icon marking the center (trade) tab — larger than side tabs so it reads as the primary action. */
+const CENTER_ICON_SIZE = 30;
 /** How far the curved edge rises above the straight top edge. */
-const BUMP_HEIGHT = 34;
+const BUMP_HEIGHT = 26;
 /** Small margin so the accent stroke never clips at the canvas top. */
 const BUMP_APEX_Y = 2;
 /** Half of the bump opening along the straight edge. */
-const BUMP_HALF_WIDTH = 56;
-/** Button center sits slightly above the straight edge, inside the bump. */
-const CENTER_LIFT = 2;
+const BUMP_HALF_WIDTH = 46;
+/** Lift the center icon up, leaving clear space between it and the curve. */
+const CENTER_ICON_LIFT = 18;
 /** Height of the icon+label row below the curved edge. */
 const CONTENT_HEIGHT = 54;
 
@@ -69,8 +69,8 @@ const MORPH = { duration: 160, easing: Easing.out(Easing.cubic) } as const;
 
 /**
  * Custom bottom bar drawn as one SVG shape: the top border runs straight and
- * bends into a smooth bump hugging the center order button (icon only, no
- * label). A red indicator slides along the straight edge between side tabs;
+ * bends into a shallow bump arcing over the center tab icon (icon only, no
+ * label, no button chrome). A red indicator slides along the straight edge;
  * when the center tab is active the indicator hands off to an accent stroke
  * along the bump curve. All motion runs on the UI thread (Reanimated).
  */
@@ -197,20 +197,16 @@ export function AnimatedTabBar({ state, descriptors, navigation }: AnimatedTabBa
                   accessibilityState={{ selected: isFocused }}
                   accessibilityLabel={label}
                   onPress={onPress}
-                  hitSlop={8}
-                  style={[
-                    styles.centerButton,
-                    {
-                      backgroundColor: isFocused ? colors.accent : colors.surface,
-                      borderColor: isFocused ? colors.accent : colors.border,
-                      shadowColor: colors.accent,
-                    },
-                  ]}
+                  hitSlop={12}
+                  style={styles.centerButton}
                 >
+                  {/* Always accent-colored so the primary (trade) action stands
+                      out against the muted side tabs; focus is signalled by the
+                      accent bump stroke above. */}
                   <Ionicons
                     name={ICONS[route.name] ?? 'apps-outline'}
-                    size={24}
-                    color={isFocused ? '#ffffff' : colors.accent}
+                    size={CENTER_ICON_SIZE}
+                    color={colors.accent}
                   />
                 </Pressable>
               </View>
@@ -283,18 +279,10 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: INDICATOR_HEIGHT,
   },
   centerButton: {
-    width: CENTER_SIZE,
-    height: CENTER_SIZE,
-    borderRadius: CENTER_SIZE / 2,
-    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    // Seat the circle inside the bump: its center lands slightly above the
-    // straight edge (row top == straight edge line).
-    marginTop: -(CENTER_SIZE / 2 + CENTER_LIFT),
-    shadowOpacity: 0.2,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 5,
+    // Lift the bare icon up so the shallow bump arcs just over its top edge;
+    // no circle, border, or shadow — the icon sits naturally in the crest.
+    marginTop: -CENTER_ICON_LIFT,
   },
 });
