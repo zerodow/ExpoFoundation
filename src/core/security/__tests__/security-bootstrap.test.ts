@@ -21,6 +21,13 @@ describe('sentry init', () => {
   });
 });
 
+/** A fully filled-in config — the wiring path is unreachable with placeholders. */
+const configuredRasp = {
+  ...buildRaspConfig(),
+  androidSigningHashes: ['Zm9vYmFyYmF6cXV1eA=='],
+  iosTeamId: 'ABCDE12345',
+};
+
 describe('rasp bootstrap', () => {
   beforeEach(() => jest.clearAllMocks());
 
@@ -28,7 +35,7 @@ describe('rasp bootstrap', () => {
     const seen: string[] = [];
     const unsubscribe = securityEvents.subscribe((e) => seen.push(e.threat));
 
-    await expect(startRasp()).resolves.toBe(true);
+    await expect(startRasp(configuredRasp)).resolves.toBe(true);
     const [reactions] = freerasp.setThreatListeners.mock.calls[0] as [
       Record<string, () => void>,
     ];
@@ -47,8 +54,21 @@ describe('rasp bootstrap', () => {
   it('reports failure without crashing in dev when native side is missing', async () => {
     freerasp.setThreatListeners.mockRejectedValueOnce(new Error('native module missing'));
     const spy = jest.spyOn(console, 'warn').mockImplementation(() => {});
-    await expect(startRasp()).resolves.toBe(false);
+    await expect(startRasp(configuredRasp)).resolves.toBe(false);
     spy.mockRestore();
+  });
+
+  it('skips Talsec entirely while the config is still a placeholder', async () => {
+    // Regression: the placeholder hash made talsecStart throw
+    // IllegalArgumentException on every launch of a production build.
+    const seen: string[] = [];
+    const unsubscribe = securityEvents.subscribe((e) => seen.push(e.threat));
+
+    await expect(startRasp()).resolves.toBe(false);
+    unsubscribe();
+
+    expect(freerasp.talsecStart).not.toHaveBeenCalled();
+    expect(seen).toEqual(['appIntegrity']);
   });
 
   it('builds config with placeholder markers for pre-production audit', () => {

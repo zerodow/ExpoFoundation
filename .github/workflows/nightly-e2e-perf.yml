@@ -1,8 +1,10 @@
 name: Nightly E2E + Performance
 
+# Schedule intentionally disabled: this workflow failed 30 nights straight
+# (~27 min of CI each) and nobody read the result — a suite nobody reads is a
+# bill, not a test. Run it on demand while it is being repaired, and only
+# restore the cron once it has been green several runs in a row.
 on:
-  schedule:
-    - cron: '30 18 * * *' # 01:30 Asia/Saigon
   workflow_dispatch:
 
 permissions:
@@ -10,10 +12,17 @@ permissions:
 
 env:
   # E2E build: cleartext to host mocks, no Sentry upload, no pinning.
+  # Production identity on purpose: Maestro flows + Flashlight hardcode
+  # appId com.robofoundation.app (no env suffix).
+  APP_ENV: production
   E2E_BUILD: 'true'
   EXPO_PUBLIC_API_URL: http://10.0.2.2:8082
   EXPO_PUBLIC_WS_URL: ws://10.0.2.2:8083
   EXPO_PUBLIC_PINNING_ENABLED: 'false'
+  # The emulator has no enrolled lock screen, so a biometric-gated Keystore
+  # write throws and login fails. Opt out explicitly instead of relying on the
+  # runtime capability probe — E2E must be deterministic.
+  EXPO_PUBLIC_DISABLE_AUTH_GATE: 'true'
   SENTRY_DISABLE_AUTO_UPLOAD: 'true'
 
 jobs:

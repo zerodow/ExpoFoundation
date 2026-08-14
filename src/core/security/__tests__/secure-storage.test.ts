@@ -1,6 +1,8 @@
 import * as SecureStore from 'expo-secure-store';
 
+import { securityEvents } from '../security-events';
 import {
+  __resetAuthGateDecision,
   clearSecureSession,
   getSecureItem,
   SecureStorageInvalidatedError,
@@ -14,6 +16,9 @@ describe('secure storage wrapper', () => {
   beforeEach(() => {
     mocked.__reset();
     jest.clearAllMocks();
+    __resetAuthGateDecision();
+    mocked.canUseBiometricAuthentication.mockReturnValue(true);
+    delete process.env.EXPO_PUBLIC_DISABLE_AUTH_GATE;
   });
 
   it('round-trips values', async () => {
@@ -34,6 +39,49 @@ describe('secure storage wrapper', () => {
       'userName',
       'u',
       expect.objectContaining({ requireAuthentication: false }),
+    );
+  });
+
+  it('drops the auth gate when the device has no enrolled credential', async () => {
+    // Regression: a gated Keystore write throws on Android when no credential is
+    // enrolled (CI emulators, users without a PIN), surfacing only as "login failed".
+    mocked.canUseBiometricAuthentication.mockReturnValue(false);
+    const events: string[] = [];
+    const unsubscribe = securityEvents.subscribe((event) => events.push(event.threat));
+
+    await setSecureItem('refreshToken', 'r');
+    unsubscribe();
+
+    expect(mocked.setItemAsync).toHaveBeenCalledWith(
+      'refreshToken',
+      'r',
+      expect.objectContaining({ requireAuthentication: false }),
+    );
+    expect(events).toContain('passcode');
+  });
+
+  it('drops the auth gate when the build opts out (E2E)', async () => {
+    process.env.EXPO_PUBLIC_DISABLE_AUTH_GATE = 'true';
+
+    await setSecureItem('refreshToken', 'r');
+
+    expect(mocked.setItemAsync).toHaveBeenCalledWith(
+      'refreshToken',
+      'r',
+      expect.objectContaining({ requireAuthentication: false }),
+    );
+    // The opt-out must not consult the device at all.
+    expect(mocked.canUseBiometricAuthentication).not.toHaveBeenCalled();
+  });
+
+  it('resolves the auth gate once so reads and writes agree', async () => {
+    await setSecureItem('refreshToken', 'r');
+    mocked.canUseBiometricAuthentication.mockReturnValue(false);
+    await getSecureItem('refreshToken');
+
+    expect(mocked.getItemAsync).toHaveBeenCalledWith(
+      'refreshToken',
+      expect.objectContaining({ requireAuthentication: true }),
     );
   });
 

@@ -55,6 +55,9 @@ jest.mock('expo-secure-store', () => {
     deleteItemAsync: jest.fn(async (key: string) => {
       store.delete(key);
     }),
+    // Default to a device that can honour requireAuthentication; suites that
+    // exercise the degraded path override this per test.
+    canUseBiometricAuthentication: jest.fn(() => true),
     /** Test helper to reset state between suites. */
     __reset: () => store.clear(),
   };

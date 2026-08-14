@@ -52,8 +52,28 @@ export const RASP_THREAT_MAP: Record<string, ThreatType> = {
   screenRecording: 'screenRecording',
 };
 
-export async function startRasp(): Promise<boolean> {
-  const config = buildRaspConfig();
+/**
+ * freeRASP rejects the placeholder signing hash with an IllegalArgumentException
+ * ("not in Base64 form"), which in a production build escaped as an unhandled
+ * bootstrap rejection on every single launch. Until a real hash + team id are
+ * filled in, RASP simply is not configured — say so once, then stay out of the way.
+ */
+export function raspConfigIsPlaceholder(config: RaspConfig): boolean {
+  return (
+    config.androidSigningHashes.some((hash) => hash.includes('PLACEHOLDER')) ||
+    config.iosTeamId.includes('PLACEHOLDER')
+  );
+}
+
+/** `config` is injectable for tests; production uses the module builder. */
+export async function startRasp(config: RaspConfig = buildRaspConfig()): Promise<boolean> {
+  if (raspConfigIsPlaceholder(config)) {
+    securityEvents.publish(
+      'appIntegrity',
+      'freeRASP not configured (placeholder signing hash / team id) — monitoring disabled',
+    );
+    return false;
+  }
 
   try {
     const reactions = Object.fromEntries(
