@@ -52,7 +52,12 @@ export const PriceRow = memo(function PriceRow({ ticker }: PriceRowProps) {
         {quote ? formatChangePercent(quote.changePct) : '—'}
       </ThemedText>
 
-      <ThemedText variant="caption" secondary style={styles.volumeCell}>
+      <ThemedText
+        testID={`price-vol-${ticker}`}
+        variant="caption"
+        secondary
+        style={styles.volumeCell}
+      >
         {quote ? formatVolume(quote.totalVol) : '—'}
       </ThemedText>
     </View>

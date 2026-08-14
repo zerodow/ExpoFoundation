@@ -20,11 +20,15 @@ name: Price board streams live ticks
     id: "price-last-FPT"
 - assertTrue: ${maestro.copiedText != '—'}
 # Volume accumulates monotonically → text must change between reads.
+# Read the volume cell, NOT the row container: `price-row-FPT` is a plain View
+# with no text of its own, so copyTextFrom yields "" on both reads and the
+# assertion can never pass. Volume renders at 0.1M granularity and the mock
+# adds ~0.4M per 6s at speed x10, so a change is comfortably in range.
 - copyTextFrom:
-    id: "price-row-FPT"
-- evalScript: ${output.firstRow = maestro.copiedText}
+    id: "price-vol-FPT"
+- evalScript: ${output.firstVolume = maestro.copiedText}
 - waitForAnimationToEnd:
     timeout: 5000
 - copyTextFrom:
-    id: "price-row-FPT"
-- assertTrue: ${maestro.copiedText != output.firstRow}
+    id: "price-vol-FPT"
+- assertTrue: ${maestro.copiedText != output.firstVolume}

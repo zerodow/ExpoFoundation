@@ -17,5 +17,10 @@
     "plugins/**/*.ts",
     "mocks/**/*.ts"
   ],
-  "exclude": ["node_modules"]
+  // `android`/`ios` are CNG build output. Once anyone runs `expo prebuild`
+  // locally they land inside the `**/*.ts` include, and Gradle's merged assets
+  // contain a CA bundle named certs.ts whose `====` underline reads as a merge
+  // conflict marker — so `npm run typecheck` fails with errors from a file
+  // nobody wrote. CI never saw it because typecheck runs before prebuild.
+  "exclude": ["node_modules", "android", "ios"]
 }
