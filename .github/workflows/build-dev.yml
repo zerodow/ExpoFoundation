@@ -30,6 +30,14 @@ jobs:
     needs: quality
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      # Internal-distribution builds are the staging channel: staging bundle id
+      # (installs beside prod) + staging backend, injected at prebuild + bundle.
+      APP_ENV: staging
+      EXPO_PUBLIC_API_URL: ${{ vars.STAGING_API_URL }}
+      EXPO_PUBLIC_WS_URL: ${{ vars.STAGING_WS_URL }}
+      EXPO_PUBLIC_PINNING_ENABLED: 'true'
+      EXPO_PUBLIC_SENTRY_DSN: ${{ vars.STAGING_SENTRY_DSN }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -82,6 +90,13 @@ jobs:
     if: ${{ vars.IOS_BUILD_ENABLED == 'true' }}
     runs-on: macos-14
     timeout-minutes: 60
+    env:
+      # Staging channel — match must know the .staging bundle id (docs/ci-cd.md).
+      APP_ENV: staging
+      EXPO_PUBLIC_API_URL: ${{ vars.STAGING_API_URL }}
+      EXPO_PUBLIC_WS_URL: ${{ vars.STAGING_WS_URL }}
+      EXPO_PUBLIC_PINNING_ENABLED: 'true'
+      EXPO_PUBLIC_SENTRY_DSN: ${{ vars.STAGING_SENTRY_DSN }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

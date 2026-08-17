@@ -29,8 +29,13 @@ npm start
 | `npm run test:perf` / `test:perf:baseline` | Reassure — perf regression JS render |
 | `npm run mock:ws [-- --speed 10 --rest --chaos]` | Mock WS market + REST sidecar |
 | `npm run lint` / `typecheck` / `format` | Từng gate riêng |
+| `npm run start:staging` / `android:staging` / `ios:staging` | Chạy với env staging (`.env.staging`, copy từ `.env.staging.example`) |
 
 E2E + đo hiệu năng device: xem `e2e/README.md`.
+
+## Environments
+
+3 môi trường qua `APP_ENV` (`development` mặc định / `staging` / `production`): bundle id suffix `.dev`/`.staging` cho phép cài song song, tên app hiển thị khác nhau, còn `EXPO_PUBLIC_*` load từ file `.env`/`.env.staging` (local) hoặc repo variables (CI). Chi tiết + bảng variables: `docs/ci-cd.md`.
 
 ## Kiến trúc 10 dòng
 

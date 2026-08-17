@@ -36,3 +36,4 @@ commit messages, and test names.
 | [0002](0002-treat-repo-as-foundation-not-product.md) | Treat the repo as a foundation, not a finished product | Accepted |
 | [0003](0003-remove-sample-tasks-crud-feature.md) | Remove the sample Tasks CRUD feature | Accepted |
 | [0004](0004-use-expo-router-without-adding-react-navigation.md) | Use Expo Router without adding React Navigation | Accepted |
+| [0005](0005-app-env-driven-multi-environment-config.md) | Drive multi-environment config from APP_ENV with a constant native project name | Accepted |

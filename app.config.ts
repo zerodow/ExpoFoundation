@@ -1,8 +1,34 @@
 import type { ExpoConfig } from 'expo/config';
 
+const APP_ENVS = ['development', 'staging', 'production'] as const;
+type AppEnv = (typeof APP_ENVS)[number];
+
+function resolveAppEnv(): AppEnv {
+  const raw = process.env.APP_ENV ?? 'development';
+  if (!(APP_ENVS as readonly string[]).includes(raw)) {
+    throw new Error(`Unknown APP_ENV "${raw}" — expected one of: ${APP_ENVS.join(', ')}`);
+  }
+  return raw as AppEnv;
+}
+
+const appEnv = resolveAppEnv();
+
+// Per-environment identity. Bundle id suffixes let dev/staging/prod install
+// side-by-side on one device; the launcher label tells them apart.
+const ENV_IDENTITY: Record<AppEnv, { label: string; bundleSuffix: string }> = {
+  development: { label: 'Robo Dev', bundleSuffix: '.dev' },
+  staging: { label: 'Robo Staging', bundleSuffix: '.staging' },
+  production: { label: 'RoboFoundation', bundleSuffix: '' },
+};
+
+const { label, bundleSuffix } = ENV_IDENTITY[appEnv];
+
 // Single source of native truth (CNG). Native projects are generated via
 // `npx expo prebuild` and must never be committed.
 const config: ExpoConfig = {
+  // `name` must stay constant: prebuild derives the Xcode project/scheme name
+  // from it and fastlane builds the hardcoded 'RoboFoundation' scheme. The
+  // user-visible name varies via CFBundleDisplayName / strings.xml instead.
   name: 'RoboFoundation',
   slug: 'robofoundation',
   version: '0.1.0',
@@ -17,10 +43,13 @@ const config: ExpoConfig = {
   },
   ios: {
     supportsTablet: false,
-    bundleIdentifier: 'com.robofoundation.app',
+    bundleIdentifier: `com.robofoundation.app${bundleSuffix}`,
+    infoPlist: {
+      CFBundleDisplayName: label,
+    },
   },
   android: {
-    package: 'com.robofoundation.app',
+    package: `com.robofoundation.app${bundleSuffix}`,
     adaptiveIcon: {
       backgroundColor: '#0B1220',
       foregroundImage: './assets/android-icon-foreground.png',
@@ -31,6 +60,10 @@ const config: ExpoConfig = {
   },
   web: {
     favicon: './assets/favicon.png',
+  },
+  extra: {
+    // Runtime-readable environment (expo-constants) — e.g. Sentry env tag.
+    appEnv,
   },
   plugins: [
     'expo-router',
@@ -60,6 +93,7 @@ const config: ExpoConfig = {
     // freeRASP native SDK integration (Talsec): adds the Talsec maven repo
     // and pins Android minSdk — actual monitoring config lives in rasp.ts.
     ['freerasp-react-native', { android: { minSdkVersion: '24' } }],
+    ['./plugins/with-android-app-label', { label }],
   ],
   experiments: {
     typedRoutes: true,

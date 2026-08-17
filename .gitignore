@@ -24,9 +24,10 @@ web-build/
 coverage/
 .reassure/output/
 
-# env files — only the example is tracked
+# env files — only the examples are tracked
 .env*
 !.env.example
+!.env.*.example
 
 # macOS
 .DS_Store
